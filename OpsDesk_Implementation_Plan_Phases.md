@@ -1,4 +1,4 @@
-# OpsDesk: Phase-by-Phase Implementation Plan
+ar# OpsDesk: Phase-by-Phase Implementation Plan
 
 **Product:** OpsDesk, a TBO-shaped operations ticketing platform (Zendesk Automation topic, VOYAGEHACK 4.0)
 **Purpose of this file:** one end-to-end plan to build the **entire application** in ordered phases so that **every MVP in the problem statement PDF is satisfied**, followed by an innovation layer.
