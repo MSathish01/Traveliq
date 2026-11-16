@@ -50,8 +50,11 @@ def _generate_ref() -> str:
 
 
 def _ensure_ticket_access(ticket: Ticket, user: User) -> None:
-    if user.role == "requester" and ticket.requester_id != user.id:
-        raise ForbiddenError("You can only access your own tickets")
+    if user.role == "requester":
+        if user.agency_id and ticket.agency_id != user.agency_id:
+            raise ForbiddenError("You cannot access tickets belonging to another agency")
+        if not user.agency_id and ticket.requester_id != user.id:
+            raise ForbiddenError("You can only access your own tickets")
 
 
 @router.get("", response_model=list[TicketRead])
@@ -66,7 +69,10 @@ def list_tickets(
 ):
     query = db.query(Ticket)
     if user.role == "requester":
-        query = query.filter(Ticket.requester_id == user.id)
+        if user.agency_id:
+            query = query.filter(Ticket.agency_id == user.agency_id)
+        else:
+            query = query.filter(Ticket.requester_id == user.id)
     elif user.role in {"agent", "lead", "admin", "escalation_manager"}:
         if agency_id is not None:
             query = query.filter(Ticket.agency_id == agency_id)
