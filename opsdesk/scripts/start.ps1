@@ -16,7 +16,7 @@ if (-not (Test-Path $PYTHON)) {
     python -m venv "$BACKEND_DIR/.venv"
 }
 
-& $PYTHON -c "import alembic, bcrypt, fastapi, sqlalchemy, uvicorn" 2>$null
+$dependencyCheck = & $PYTHON -c "import importlib.util, sys; sys.exit(any(importlib.util.find_spec(name) is None for name in ('alembic', 'bcrypt', 'fastapi', 'sqlalchemy', 'uvicorn')))" 2>$null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[OpsDesk] Installing backend dependencies..." -ForegroundColor Yellow
     & $PYTHON -m pip install -r "$BACKEND_DIR/requirements.txt"
