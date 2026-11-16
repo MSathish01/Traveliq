@@ -1,0 +1,80 @@
+version: 1
+defaults:
+  tboh_pattern: "^TBOH-\\d{6}$"
+  default_priority: "normal"
+  default_status: "new"
+  archive_retention_days: 90
+
+agencies:
+  - id: "AGY-DXB-01"
+    name: "Emirates Voyages"
+    region: "Middle East"
+    country: "AE"
+    tier: "tier_1"
+  - id: "AGY-LON-02"
+    name: "Britannia Global Travel"
+    region: "Europe"
+    country: "GB"
+    tier: "tier_1"
+  - id: "AGY-SIN-03"
+    name: "Merlion Holidays"
+    region: "South-East Asia"
+    country: "SG"
+    tier: "tier_2"
+  - id: "AGY-BOM-04"
+    name: "Namaste Gateway Expeditions"
+    region: "South Asia"
+    country: "IN"
+    tier: "tier_2"
+
+users:
+  - email: "requester1@emiratesvoyages.com"
+    name: "Amina Al-Mansoor"
+    role: "requester"
+    agency_id: "AGY-DXB-01"
+  - email: "requester2@britannia.co.uk"
+    name: "James Oliver"
+    role: "requester"
+    agency_id: "AGY-LON-02"
+  - email: "agent.asha@tbo.com"
+    name: "Asha Nair"
+    role: "agent"
+    regions: ["South-East Asia", "South Asia"]
+  - email: "agent.khalid@tbo.com"
+    name: "Khalid Mansoor"
+    role: "agent"
+    regions: ["Middle East"]
+  - email: "agent.clara@tbo.com"
+    name: "Clara Dupont"
+    role: "agent"
+    regions: ["Europe"]
+  - email: "em.marcus@tbo.com"
+    name: "Marcus Vance"
+    role: "escalation_manager"
+    regions: ["Europe", "Middle East"]
+  - email: "lead.priya@tbo.com"
+    name: "Priya Sharma"
+    role: "lead"
+    regions: ["All"]
+  - email: "admin@opsdesk.tbo.com"
+    name: "OpsDesk Administrator"
+    role: "admin"
+    regions: ["All"]
+
+sla_table:
+  windows_hours:
+    urgent: 4
+    high: 8
+    normal: 24
+    low: 48
+  proximity_multipliers:
+    under_24h: 0.25
+    under_72h: 0.5
+    under_7d: 0.75
+    default: 1.0
+
+routing_weights:
+  region_match: 40
+  availability: 25
+  free_capacity: 20
+  intent_skill: 15

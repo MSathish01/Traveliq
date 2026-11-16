@@ -1,0 +1,86 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class TicketCreate(BaseModel):
+    agency_id: str
+    requester_id: str | None = None
+    tboh: str = Field(..., min_length=1)
+    title: str = Field(..., min_length=1, max_length=200)
+    description: str = Field(..., min_length=1)
+    priority: str = "normal"
+    intent: str = "other"
+    region: str = "unknown"
+    check_in_at: datetime | None = None
+    lcd_at: datetime | None = None
+    queue: str = "triage"
+    owner_id: str | None = None
+
+
+class TicketStatusUpdate(BaseModel):
+    status: str
+    actor_id: str | None = None
+
+
+class TicketAssignment(BaseModel):
+    owner_id: str | None
+    queue: str | None = None
+
+
+class TicketLinkCreate(BaseModel):
+    linked_ticket_id: str
+    rule: str = "manual"
+    strength: str = "medium"
+    similarity: float | None = None
+    created_by: str | None = None
+
+
+class TicketRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    ref: str
+    agency_id: str
+    requester_id: str
+    tboh: str
+    title: str
+    description: str
+    priority: str
+    intent: str
+    intent_source: str
+    region: str
+    status: str
+    owner_id: str | None
+    queue: str
+    check_in_at: datetime | None
+    lcd_at: datetime | None
+    due_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+    closed_at: datetime | None
+
+
+class TicketLinkRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    ticket_id: str
+    linked_ticket_id: str
+    rule: str
+    strength: str
+    similarity: float | None
+    created_by: str | None
+    created_at: datetime
+
+
+class TimelineEventRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    ticket_id: str
+    actor_id: str | None
+    type: str
+    summary: str
+    metadata_json: dict
+    created_at: datetime
