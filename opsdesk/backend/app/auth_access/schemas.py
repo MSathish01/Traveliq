@@ -17,6 +17,11 @@ class UserRead(BaseModel):
     role: str
     agency_id: str | None
     regions: list[str]
+    availability: str = "online"
+    capacity: int = 6
+    skills: list[str] = []
+    shift_start: str = "00:00"
+    shift_end: str = "23:59"
     active: bool
 
 

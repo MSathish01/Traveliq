@@ -1,44 +1,234 @@
-from fastapi import APIRouter, Depends
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy import case, func
 
-from opsdesk.backend.app.auth_access.dependencies import get_current_user
+from opsdesk.backend.app.auth_access.dependencies import get_current_user, require_roles
 from opsdesk.backend.app.core.database import get_db
-from opsdesk.backend.app.core.errors import ForbiddenError, NotFoundError
-from opsdesk.backend.app.core.models import AuditEvent, RoutingDecision, Ticket, User
+from opsdesk.backend.app.core.models import Ticket, TicketLink, User
+from opsdesk.backend.app.routing.service import (
+    assign_ticket_owner,
+    evaluate_routing,
+    get_routing_config,
+    route_ticket,
+    update_routing_config,
+)
+from opsdesk.backend.app.tickets.schemas import TicketRead
 
-router = APIRouter(prefix="/routing")
+router = APIRouter(prefix="/routing", tags=["routing"])
+queues_router = APIRouter(prefix="/queues", tags=["queues"])
+
+
+class AgentAvailabilityUpdate(BaseModel):
+    availability: Optional[str] = Field(None, pattern=r"^(online|away|offline)$")
+    capacity: Optional[int] = Field(None, ge=1, le=50)
+    skills: Optional[List[str]] = None
+    shift_start: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+    shift_end: Optional[str] = Field(None, pattern=r"^\d{2}:\d{2}$")
+
+
+class RoutingConfigUpdate(BaseModel):
+    region_weight: Optional[int] = Field(None, ge=0, le=100)
+    availability_weight: Optional[int] = Field(None, ge=0, le=100)
+    capacity_weight: Optional[int] = Field(None, ge=0, le=100)
+    skill_weight: Optional[int] = Field(None, ge=0, le=100)
+
+
+PRIORITY_ORDER = case(
+    (Ticket.priority == "urgent", 0),
+    (Ticket.priority == "high", 1),
+    (Ticket.priority == "normal", 2),
+    (Ticket.priority == "low", 3),
+    else_=4,
+)
+
+
+def enrich_ticket_read(ticket: Ticket, db: Session) -> TicketRead:
+    owner_name = None
+    if ticket.owner_id:
+        owner = db.query(User).filter(User.id == ticket.owner_id).first()
+        if owner:
+            owner_name = owner.name
+
+    data = {
+        "id": ticket.id,
+        "ref": ticket.ref,
+        "agency_id": ticket.agency_id,
+        "requester_id": ticket.requester_id,
+        "tboh": ticket.tboh,
+        "title": ticket.title,
+        "description": ticket.description,
+        "priority": ticket.priority,
+        "intent": ticket.intent,
+        "intent_source": ticket.intent_source,
+        "region": ticket.region,
+        "status": ticket.status,
+        "owner_id": ticket.owner_id,
+        "owner_name": owner_name,
+        "queue": ticket.queue,
+        "routing_reason": ticket.routing_reason,
+        "check_in_at": ticket.check_in_at,
+        "lcd_at": ticket.lcd_at,
+        "due_at": ticket.due_at,
+        "created_at": ticket.created_at,
+        "updated_at": ticket.updated_at,
+        "closed_at": ticket.closed_at,
+    }
+    return TicketRead(**data)
+
+
+# -------------------------------------------------------------
+# Routing Engine Endpoints
+# -------------------------------------------------------------
+
+@router.get("/config")
+def read_routing_config(
+    current_user: User = Depends(get_current_user),
+) -> Dict[str, int]:
+    return get_routing_config()
+
+
+@router.put("/config")
+def set_routing_config(
+    payload: RoutingConfigUpdate,
+    current_user: User = Depends(require_roles("lead", "admin")),
+) -> Dict[str, int]:
+    weights = {k: v for k, v in payload.model_dump().items() if v is not None}
+    return update_routing_config(weights)
 
 
 @router.post("/tickets/{ticket_id}/route")
-def route_ticket(ticket_id: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def route_ticket_endpoint(
+    ticket_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("agent", "lead", "admin")),
+) -> Dict[str, Any]:
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-    if ticket is None:
-        raise NotFoundError("Ticket not found")
-    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
-        raise ForbiddenError("You cannot route tickets")
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found.")
+    
+    ticket, decision = route_ticket(db, ticket, actor_id=current_user.id)
+    return {
+        "status": ticket.queue,
+        "ticket_id": ticket.id,
+        "owner_id": ticket.owner_id,
+        "score": decision.score,
+        "reason": decision.reason,
+    }
 
-    candidate_agents = (
-        db.query(User)
-        .filter(User.role == "agent", User.active.is_(True), User.agency_id == ticket.agency_id)
+
+@router.patch("/agents/{agent_id}/availability")
+def update_agent_availability(
+    agent_id: str,
+    payload: AgentAvailabilityUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("agent", "lead", "admin")),
+):
+    if current_user.role == "agent" and current_user.id != agent_id:
+        raise HTTPException(status_code=403, detail="Agents can only change their own availability")
+
+    agent = db.query(User).filter(User.id == agent_id).first()
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found.")
+
+    if payload.availability is not None:
+        agent.availability = payload.availability
+    if payload.capacity is not None:
+        agent.capacity = payload.capacity
+    if payload.skills is not None:
+        agent.skills = payload.skills
+    if payload.shift_start is not None:
+        agent.shift_start = payload.shift_start
+    if payload.shift_end is not None:
+        agent.shift_end = payload.shift_end
+
+    db.commit()
+    db.refresh(agent)
+    return {
+        "id": agent.id,
+        "name": agent.name,
+        "availability": agent.availability,
+        "capacity": agent.capacity,
+        "skills": agent.skills,
+        "shift_start": agent.shift_start,
+        "shift_end": agent.shift_end,
+    }
+
+
+# -------------------------------------------------------------
+# Queues Endpoints (OT08 - 5 Queue Views)
+# -------------------------------------------------------------
+
+@queues_router.get("")
+def get_all_queues(
+    region: Optional[str] = None,
+    intent: Optional[str] = None,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("agent", "lead", "escalation_manager", "admin")),
+) -> Dict[str, List[TicketRead]]:
+    """
+    Returns tickets partitioned into the 5 core operational queue tabs (OT08):
+    1. triage: unassigned tickets
+    2. my_queue: assigned to current authenticated agent
+    3. by_region: sorted by region (or filtered by region)
+    4. by_intent: sorted by intent (or filtered by intent)
+    5. linked_cases: tickets having at least one link
+    All queues ordered by priority (urgent -> high -> normal -> low), then created_at ASC.
+    """
+    base_query = db.query(Ticket).filter(Ticket.status != "closed")
+
+    # 1. Triage Queue (unassigned)
+    triage_tickets = (
+        base_query.filter(Ticket.owner_id.is_(None))
+        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
         .all()
     )
-    if not candidate_agents:
-        ticket.queue = "triage"
-        ticket.owner_id = None
-        decision = "No available agent in region"
-        ticket.status = "new"
-        db.add(RoutingDecision(ticket_id=ticket.id, agent_id=None, score=0, reason=decision))
-        db.add(AuditEvent(actor_id=user.id, action="ticket.route", object_type="ticket", object_id=ticket.id, metadata_json={"reason": decision}))
-        db.commit()
-        return {"status": "triage", "reason": decision}
 
-    best = max(candidate_agents, key=lambda a: (a.id != ticket.requester_id, len(a.regions), 1))
-    ticket.owner_id = best.id
-    ticket.queue = "assigned"
-    ticket.status = "open"
-    ticket.updated_at = ticket.updated_at
-    reason = f"Routed to {best.name}: region match, online, load 1 of 6, intent fit"
-    db.add(RoutingDecision(ticket_id=ticket.id, agent_id=best.id, score=95, reason=reason))
-    db.add(AuditEvent(actor_id=user.id, action="ticket.route", object_type="ticket", object_id=ticket.id, metadata_json={"agent_id": best.id, "reason": reason}))
-    db.commit()
-    return {"status": "assigned", "agent_id": best.id, "reason": reason}
+    # 2. My Queue
+    my_tickets = (
+        base_query.filter(Ticket.owner_id == current_user.id)
+        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
+        .all()
+    )
+
+    # 3. By Region
+    region_query = base_query
+    if region:
+        region_query = region_query.filter(Ticket.region == region)
+    region_tickets = (
+        region_query.order_by(Ticket.region.asc(), PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
+        .all()
+    )
+
+    # 4. By Intent
+    intent_query = base_query
+    if intent:
+        intent_query = intent_query.filter(Ticket.intent == intent)
+    intent_tickets = (
+        intent_query.order_by(Ticket.intent.asc(), PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
+        .all()
+    )
+
+    # 5. Linked Cases Queue
+    linked_ids_subquery = (
+        db.query(TicketLink.ticket_id).union(db.query(TicketLink.linked_ticket_id))
+    )
+    linked_tickets = (
+        base_query.filter(Ticket.id.in_(linked_ids_subquery))
+        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
+        .all()
+    )
+
+    return {
+        "triage": [enrich_ticket_read(t, db) for t in triage_tickets],
+        "my_queue": [enrich_ticket_read(t, db) for t in my_tickets],
+        "by_region": [enrich_ticket_read(t, db) for t in region_tickets],
+        "by_intent": [enrich_ticket_read(t, db) for t in intent_tickets],
+        "linked_cases": [enrich_ticket_read(t, db) for t in linked_tickets],
+    }

@@ -20,6 +20,7 @@ from opsdesk.backend.app.core.models import (
 )
 from opsdesk.backend.app.intent.service import suggest_intent
 from opsdesk.backend.app.linking.service import evaluate_and_create_links, get_suggested_links
+from opsdesk.backend.app.routing.service import assign_ticket_owner, route_ticket
 from opsdesk.backend.app.tickets.schemas import (
     TicketAssignment,
     TicketCreate,
@@ -42,8 +43,13 @@ ALLOWED_STATUS_TRANSITIONS = {
 }
 
 
-def _ticket_payload(ticket: Ticket) -> dict:
-    return TicketRead.model_validate(ticket).model_dump()
+def _ticket_payload(ticket: Ticket, db: Session | None = None) -> dict:
+    data = TicketRead.model_validate(ticket).model_dump()
+    if db and ticket.owner_id:
+        owner = db.query(User).filter(User.id == ticket.owner_id).first()
+        if owner:
+            data["owner_name"] = owner.name
+    return data
 
 
 def _create_timeline_event(
@@ -205,9 +211,13 @@ def create_ticket(
 
     # Automatically evaluate L1 and L2 linking rules
     evaluate_and_create_links(db, ticket)
-    db.refresh(ticket)
 
-    return _ticket_payload(ticket)
+    # Automatically evaluate routing if ticket has no explicit owner
+    if not payload.owner_id:
+        route_ticket(db, ticket, actor_id=user.id)
+
+    db.refresh(ticket)
+    return _ticket_payload(ticket, db)
 
 
 @router.get("/{ticket_id}", response_model=TicketRead)
@@ -481,8 +491,8 @@ def unlink_ticket(
     db.commit()
 
 
-@router.patch("/{ticket_id}/assign", response_model=TicketRead)
-def assign_ticket(
+@router.post("/{ticket_id}/assign", response_model=TicketRead)
+def assign_ticket_endpoint(
     ticket_id: str,
     payload: TicketAssignment,
     db: Session = Depends(get_db),
@@ -494,22 +504,37 @@ def assign_ticket(
     if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
         raise ForbiddenError("Only agents and managers may assign tickets")
 
-    ticket.owner_id = payload.owner_id
-    if payload.queue:
-        ticket.queue = payload.queue
-    ticket.updated_at = utcnow()
+    try:
+        updated = assign_ticket_owner(db, ticket, payload.owner_id, actor=user)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _ticket_payload(updated, db)
 
-    _create_timeline_event(
-        db,
-        ticket.id,
-        "ticket.assigned",
-        f"Ticket assigned to owner {payload.owner_id or 'unassigned'} (Queue: {ticket.queue})",
-        actor_id=user.id,
-        metadata={"owner_id": payload.owner_id, "queue": ticket.queue},
-    )
-    db.commit()
-    db.refresh(ticket)
-    return _ticket_payload(ticket)
+
+@router.post("/{ticket_id}/unassign", response_model=TicketRead)
+def unassign_ticket_endpoint(
+    ticket_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may unassign tickets")
+
+    updated = assign_ticket_owner(db, ticket, None, actor=user)
+    return _ticket_payload(updated, db)
+
+
+@router.patch("/{ticket_id}/assign", response_model=TicketRead)
+def assign_ticket_patch(
+    ticket_id: str,
+    payload: TicketAssignment,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    return assign_ticket_endpoint(ticket_id, payload, db, user)
 
 
 @router.get("/ref/{ref}", response_model=TicketRead)

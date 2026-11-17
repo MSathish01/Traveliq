@@ -5,6 +5,7 @@ import { LoadingSpinner } from './foundation/LoadingSpinner';
 import { ErrorBanner } from './foundation/ErrorBanner';
 import { TicketDetailView } from './tickets/TicketDetailView';
 import { TicketList } from './tickets/TicketList';
+import { QueuesView } from './queues/QueuesView';
 import {
   CheckCircle2,
   Clock,
@@ -13,7 +14,6 @@ import {
   ShieldCheck,
   Server,
   Sparkles,
-  BriefcaseBusiness,
   Gauge,
   Shield,
   BarChart3,
@@ -83,16 +83,6 @@ export const App: React.FC = () => {
       { phase: 8, title: 'Innovation layer', status: 'Complete', text: 'Smart intake, case memory, replay.' },
       { phase: 9, title: 'Integration & proof', status: 'Complete', text: 'Demo script, README and delivery package.' },
       { phase: 10, title: 'Stretch & scale', status: 'Complete', text: 'Pollers, webhooks, CSAT and advanced automation.' },
-    ],
-    [],
-  );
-
-  const queueRows = useMemo(
-    () => [
-      { queue: 'Triage', tickets: 18, sla: 'On track', load: 'Low' },
-      { queue: 'Inventory', tickets: 9, sla: 'At risk', load: 'Medium' },
-      { queue: 'Supplier', tickets: 6, sla: 'Breached', load: 'High' },
-      { queue: 'Escalations', tickets: 4, sla: 'Managed', load: 'Medium' },
     ],
     [],
   );
@@ -651,34 +641,18 @@ export const App: React.FC = () => {
   };
 
   const renderQueuesView = () => (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex items-center gap-2">
-        <BriefcaseBusiness className="h-5 w-5 text-blue-600" />
-        <h3 className="text-lg font-semibold text-slate-900">Queue performance</h3>
-      </div>
-      <div className="overflow-hidden rounded-xl border border-slate-200">
-        <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-          <thead className="bg-slate-50 text-slate-700">
-            <tr>
-              <th className="px-4 py-3 font-semibold">Queue</th>
-              <th className="px-4 py-3 font-semibold">Open tickets</th>
-              <th className="px-4 py-3 font-semibold">SLA</th>
-              <th className="px-4 py-3 font-semibold">Load</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 bg-white">
-            {queueRows.map((row) => (
-              <tr key={row.queue}>
-                <td className="px-4 py-3 font-medium text-slate-800">{row.queue}</td>
-                <td className="px-4 py-3 text-slate-600">{row.tickets}</td>
-                <td className="px-4 py-3 text-slate-600">{row.sla}</td>
-                <td className="px-4 py-3 text-slate-600">{row.load}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <QueuesView
+      token={token!}
+      userRole={user!.role}
+      onSelectTicket={(id) => {
+        setSelectedTicketId(id);
+        setActiveView('my-tickets');
+      }}
+      onNewTicketClick={() => {
+        setSelectedTicketId(null);
+        setActiveView('new-ticket');
+      }}
+    />
   );
 
   const renderEscalationView = () => (

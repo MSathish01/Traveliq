@@ -7,6 +7,8 @@ import {
   Unlink,
   Clock,
   Sparkles,
+  Compass,
+  RotateCcw,
 } from 'lucide-react';
 
 export interface TicketData {
@@ -15,6 +17,8 @@ export interface TicketData {
   agency_id: string;
   requester_id: string | null;
   owner_id: string | null;
+  owner_name?: string | null;
+  routing_reason?: string | null;
   tboh: string;
   title: string;
   description: string;
@@ -205,6 +209,48 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
     }
   };
 
+  const handleUnassignTicket = async () => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/tickets/${ticketId}/unassign`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.detail ?? data?.error?.message ?? 'Failed to unassign ticket');
+      }
+      await fetchTicketDetails();
+      onTicketUpdated?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unassign failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleReRoute = async () => {
+    setActionLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/v1/routing/tickets/${ticketId}/route`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.detail ?? data?.error?.message ?? 'Failed to route ticket');
+      }
+      await fetchTicketDetails();
+      onTicketUpdated?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Routing evaluation failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center p-12">
@@ -333,6 +379,50 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Routing & Ownership Card (OT06, OT07) */}
+        {userRole !== 'requester' && (
+          <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50/50 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Compass className="h-4 w-4 text-blue-700" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-blue-900">
+                    Routing & Ownership
+                  </span>
+                </div>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  Current Owner: <span className="text-blue-700">{ticket.owner_name || 'Unassigned (in Triage)'}</span>
+                </p>
+                {ticket.routing_reason && (
+                  <p className="mt-0.5 text-xs text-slate-600">
+                    <span className="font-semibold">Reason:</span> {ticket.routing_reason}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  onClick={handleReRoute}
+                  disabled={actionLoading}
+                  className="inline-flex items-center gap-1 rounded border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  Re-evaluate
+                </button>
+                {ticket.owner_id && (
+                  <button
+                    onClick={handleUnassignTicket}
+                    disabled={actionLoading}
+                    className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    Unassign
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

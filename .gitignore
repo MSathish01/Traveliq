@@ -31,6 +31,8 @@ venv.bak/
 
 # Testing & Coverage
 .pytest_cache/
+*.pytest_cache/
+**/.pytest_cache/
 .coverage
 htmlcov/
 .tox/
@@ -39,10 +41,12 @@ htmlcov/
 
 # SQLite databases
 *.db
+*.db*
 *.sqlite
 *.sqlite3
 *.db-shm
 *.db-wal
+opsdesk.db*
 
 # Node & Frontend
 node_modules/

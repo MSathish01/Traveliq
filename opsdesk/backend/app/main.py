@@ -18,7 +18,7 @@ from opsdesk.backend.app.core.errors import (
 from opsdesk.backend.app.core import models  # noqa: F401
 from opsdesk.backend.app.auth_access.router import auth_router, users_router
 from opsdesk.backend.app.tickets.router import router as tickets_router
-from opsdesk.backend.app.routing.router import router as routing_router
+from opsdesk.backend.app.routing.router import router as routing_router, queues_router
 from opsdesk.backend.app.conversations.router import router as conversations_router
 from opsdesk.backend.app.sla.router import router as sla_router
 from opsdesk.backend.app.insights.router import router as insights_router
@@ -55,6 +55,7 @@ app.include_router(auth_router, prefix=settings.API_V1_STR, tags=["Authenticatio
 app.include_router(users_router, prefix=settings.API_V1_STR, tags=["Users"])
 app.include_router(tickets_router, prefix=settings.API_V1_STR, tags=["Tickets"])
 app.include_router(routing_router, prefix=settings.API_V1_STR, tags=["Routing"])
+app.include_router(queues_router, prefix=settings.API_V1_STR, tags=["Queues"])
 app.include_router(conversations_router, prefix=settings.API_V1_STR, tags=["Conversations"])
 app.include_router(sla_router, prefix=settings.API_V1_STR, tags=["SLA"])
 app.include_router(insights_router, prefix=settings.API_V1_STR, tags=["Insights"])

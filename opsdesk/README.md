@@ -87,7 +87,11 @@ chmod +x ./opsdesk/scripts/test.sh
   - Suggested links panel: Rule L3 (same agency within 7 days) and manual link/unlink with timeline logging (OT04)
   - 10-Intent taxonomy engine with weighted keyword heuristics, confidence scoring, uncertainty fallback, and manual override (OT05)
   - Requester "My Tickets" view with real-time status and timeline tracking (OT19 MVP)
-- [ ] **Phase 3: MVP-2 Routing & Ownership (5 Queue Views)**
+- [x] **Phase 3: MVP-2 Routing & Ownership (5 Queue Views)**
+  - 4-dimension deterministic routing scorer (region, availability, capacity, skills) (OT06)
+  - Full assignment lifecycle: assign, reassign, unassign with timeline audit logging (OT07)
+  - 5 Operational Queue Views: Triage, My Queue, By Region, By Intent, Linked Cases (OT08)
+  - Priority-first queue sorting (`urgent` > `high` > `normal` > `low`, then `created_at` ASC)
 - [ ] **Phase 4: MVP-3 Side Conversations & Outbox**
 - [ ] **Phase 5: MVP-4 Travel-Aware SLA & Escalation Manager**
 - [ ] **Phase 6: MVP-5 Insights & MVP-6 Data Access / Export**
@@ -143,3 +147,41 @@ Invalid status jumps return HTTP `409 Conflict` with an actionable rejection mes
 - **Rule L2 (Same Agency & Intent $\le$ 30 days):** Automatically linked with `strength = medium`.
 - **Rule L3 (Same Agency $\le$ 7 days):** Surfaced as suggested links with `strength = weak`. One-click manual linking is provided in the ticket UI.
 - **Manual Link / Unlink:** Agents can manually link or unlink related tickets with audit events recorded directly to the activity timeline.
+
+---
+
+## 7. MVP-2 Routing Engine & Queues (Phase 3)
+
+### 7.1 Multi-Dimensional Routing Scorer (OT06)
+Tickets are matched deterministically to the best available agent based on a 4-dimension scoring model:
+1. **Region Match (Weight: 0.35, Hard Filter):** Agent must have operational coverage in the ticket's region (`APAC`, `EMEA`, `Americas`, `LATAM`).
+2. **Current Availability & Shift (Weight: 0.25):** Online agents with active shift windows receive full score; offline agents or agents outside shift hours receive 0.
+3. **Available Capacity (Weight: 0.25):** Scored as `(1 - active_tickets / max_capacity)`. Agents at full capacity are disqualified.
+4. **Skill Matching (Weight: 0.15):** Match score between agent skills (`refund_specialist`, `vip_handling`, `ticketing_escalations`, `hotel_operations`) and the ticket's classified intent.
+
+**Deterministic Tie-Breaking:**
+When scores tie, ties are broken deterministically by:
+1. Lowest current active ticket load (`current_load ASC`)
+2. Deterministic UUID ordering (`agent.id ASC`)
+
+**Transparent Routing Reasons:**
+Every routing decision generates a human-readable explanation recorded directly in `ticket.routing_reason` (e.g., *"Matched agent Priya Sharma (score: 0.92) with region: APAC, availability: online, capacity: 2/5, skill: refund_specialist"*). If no eligible agent is available, the reason explicitly notes why (*"No available agent in region APAC with capacity"*).
+
+### 7.2 Ownership & Reassignment (OT07)
+- **Assign / Reassign:** Agents and admins can assign or reassign tickets to any qualified team member.
+- **Unassign:** Tickets can be unassigned back to the queue (`owner = null`) with state captured.
+- **Timeline Audit:** Every assignment, reassignment, and unassignment action emits a permanent `ASSIGNMENT_CHANGED` timeline entry with previous and new owners.
+
+### 7.3 Operational Queue Views (OT08)
+Five purpose-built operational queue feeds:
+1. **Triage:** Unassigned tickets awaiting review or auto-routing.
+2. **My Queue:** Tickets currently owned by the authenticated agent.
+3. **By Region:** Filterable operational queues grouped by global travel markets (`APAC`, `EMEA`, `Americas`, `LATAM`).
+4. **By Intent:** Operational queues segregated by travel operational category (cancellations, vouchers, payments, check-in emergencies).
+5. **Linked Cases:** Tickets that belong to clusters of multi-ticket cases (shared TBOH or agency history).
+
+**Deterministic Priority Sorting:**
+All queues are strictly ordered by operational urgency:
+1. Priority Rank: `urgent` (4) > `high` (3) > `normal` (2) > `low` (1)
+2. In-band Age: `created_at ASC` (oldest open tickets first)
+

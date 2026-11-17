@@ -52,7 +52,9 @@ class TicketRead(BaseModel):
     region: str
     status: str
     owner_id: str | None
+    owner_name: str | None = None
     queue: str
+    routing_reason: str | None = None
     check_in_at: datetime | None
     lcd_at: datetime | None
     due_at: datetime | None
