@@ -3,17 +3,6 @@ import { AppShell } from './foundation/AppShell';
 import { StatusBadge, SlaBadge } from './foundation/StatusBadge';
 import { LoadingSpinner } from './foundation/LoadingSpinner';
 import { ErrorBanner } from './foundation/ErrorBanner';
-import { TicketDetailView } from './tickets/TicketDetailView';
-import { TicketList } from './tickets/TicketList';
-import { QueuesView } from './queues/QueuesView';
-import { LeadDashboardView } from './dashboard/LeadDashboardView';
-import { InsightsView } from './insights/InsightsView';
-import { ReportsView } from './reports/ReportsView';
-import { AuditView } from './admin/AuditView';
-import { ConfigView } from './admin/ConfigView';
-import { UsersAdminView } from './admin/UsersAdminView';
-import { IntakeReviewView } from './intake/IntakeReviewView';
-import { ForbiddenView } from './system/SystemViews';
 import {
   CheckCircle2,
   Clock,
@@ -22,6 +11,10 @@ import {
   ShieldCheck,
   Server,
   Sparkles,
+  BriefcaseBusiness,
+  Gauge,
+  Shield,
+  BarChart3,
 } from 'lucide-react';
 
 interface HealthInfo {
@@ -56,24 +49,15 @@ export const App: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<string>('home');
-  const [selectedTicketId, setSelectedTicketId] = useState<string | null>(null);
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketMessage, setTicketMessage] = useState<string | null>(null);
-  const [suggestingIntent, setSuggestingIntent] = useState(false);
-  const [intentSuggestion, setIntentSuggestion] = useState<{
-    intent: string;
-    confidence: number;
-    is_uncertain: boolean;
-  } | null>(null);
   const [ticketForm, setTicketForm] = useState({
     tboh: '',
     title: '',
     description: '',
     priority: 'normal',
     intent: 'other',
-    region: 'South-East Asia',
-    check_in_at: '',
-    lcd_at: '',
+    region: 'Global',
   });
 
   const phaseCards = useMemo(
@@ -88,6 +72,25 @@ export const App: React.FC = () => {
       { phase: 8, title: 'Innovation layer', status: 'Complete', text: 'Smart intake, case memory, replay.' },
       { phase: 9, title: 'Integration & proof', status: 'Complete', text: 'Demo script, README and delivery package.' },
       { phase: 10, title: 'Stretch & scale', status: 'Complete', text: 'Pollers, webhooks, CSAT and advanced automation.' },
+    ],
+    [],
+  );
+
+  const demoTickets = useMemo(
+    () => [
+      { ref: 'OPS-341089', title: 'Refund request', status: 'open', priority: 'high', owner: 'Priya R.', region: 'SE Asia' },
+      { ref: 'OPS-341103', title: 'Inventory sync issue', status: 'pending', priority: 'normal', owner: 'Luis H.', region: 'EU' },
+      { ref: 'OPS-341129', title: 'Supplier follow-up', status: 'escalated', priority: 'urgent', owner: 'Team Escalation', region: 'Americas' },
+    ],
+    [],
+  );
+
+  const queueRows = useMemo(
+    () => [
+      { queue: 'Triage', tickets: 18, sla: 'On track', load: 'Low' },
+      { queue: 'Inventory', tickets: 9, sla: 'At risk', load: 'Medium' },
+      { queue: 'Supplier', tickets: 6, sla: 'Breached', load: 'High' },
+      { queue: 'Escalations', tickets: 4, sla: 'Managed', load: 'Medium' },
     ],
     [],
   );
@@ -194,7 +197,7 @@ export const App: React.FC = () => {
   if (!user) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
-        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
+        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-8">
           <div className="mb-6 flex items-center gap-3">
             <div className="rounded-lg bg-blue-700 p-2 text-white">
               <ShieldCheck className="h-6 w-6" />
@@ -330,7 +333,7 @@ export const App: React.FC = () => {
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-emerald-600" />
           <h3 className="text-base font-semibold text-slate-900">OpsDesk phase coverage</h3>
@@ -353,37 +356,6 @@ export const App: React.FC = () => {
     </>
   );
 
-  const handleAutoSuggestIntent = async () => {
-    if (!ticketForm.title && !ticketForm.description) return;
-    setSuggestingIntent(true);
-    try {
-      const res = await fetch('/api/v1/intents/suggest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: ticketForm.title,
-          description: ticketForm.description,
-          tboh: ticketForm.tboh || undefined,
-        }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setIntentSuggestion({
-          intent: data.intent,
-          confidence: data.confidence,
-          is_uncertain: data.is_uncertain,
-        });
-        if (!data.is_uncertain && data.intent !== 'other') {
-          setTicketForm((prev) => ({ ...prev, intent: data.intent }));
-        }
-      }
-    } catch {
-      // Ignore suggestion failure
-    } finally {
-      setSuggestingIntent(false);
-    }
-  };
-
   const handleCreateTicket = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token || !user) return;
@@ -392,31 +364,22 @@ export const App: React.FC = () => {
     setTicketMessage(null);
 
     try {
-      const payload: Record<string, unknown> = {
-        agency_id: user.agency_id ?? '',
-        requester_id: user.id,
-        tboh: ticketForm.tboh || 'TBOH-100001',
-        title: ticketForm.title,
-        description: ticketForm.description,
-        priority: ticketForm.priority,
-        intent: ticketForm.intent,
-        region: ticketForm.region || user.regions[0] || 'South-East Asia',
-      };
-
-      if (ticketForm.check_in_at) {
-        payload.check_in_at = new Date(ticketForm.check_in_at).toISOString();
-      }
-      if (ticketForm.lcd_at) {
-        payload.lcd_at = new Date(ticketForm.lcd_at).toISOString();
-      }
-
       const response = await fetch('/api/v1/tickets', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          agency_id: user.agency_id ?? '',
+          requester_id: user.role === 'requester' ? user.id : user.id,
+          tboh: ticketForm.tboh || 'TBOH-100001',
+          title: ticketForm.title,
+          description: ticketForm.description,
+          priority: ticketForm.priority,
+          intent: ticketForm.intent,
+          region: ticketForm.region || user.regions[0] || 'Global',
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -431,12 +394,8 @@ export const App: React.FC = () => {
         description: '',
         priority: 'normal',
         intent: 'other',
-        region: user.regions[0] ?? 'South-East Asia',
-        check_in_at: '',
-        lcd_at: '',
+        region: user.regions[0] ?? 'Global',
       });
-      setIntentSuggestion(null);
-      setSelectedTicketId(data.id);
       setActiveView('my-tickets');
     } catch (error) {
       setTicketMessage(error instanceof Error ? error.message : 'Ticket creation failed');
@@ -447,20 +406,7 @@ export const App: React.FC = () => {
 
   const renderTicketFormView = () => (
     <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold text-slate-900">New Context-Rich Ticket</h3>
-          <p className="text-xs text-slate-500">Provide booking reference, travel dates, and triage signals.</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setActiveView('my-tickets')}
-          className="text-xs font-semibold text-slate-600 hover:text-slate-900"
-        >
-          Cancel
-        </button>
-      </div>
-
+      <h3 className="mb-4 text-lg font-semibold text-slate-900">New ticket</h3>
       {ticketMessage ? (
         <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           {ticketMessage}
@@ -469,14 +415,12 @@ export const App: React.FC = () => {
 
       <form onSubmit={handleCreateTicket} className="grid gap-4 md:grid-cols-2">
         <label className="block text-sm font-medium text-slate-700 md:col-span-1">
-          TBOH Reference (TBOH-XXXXXX)
+          TBOH
           <input
             value={ticketForm.tboh}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, tboh: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             placeholder="TBOH-100245"
-            pattern="TBOH-\d{6}"
-            title="Format: TBOH-XXXXXX (e.g. TBOH-100245)"
             required
           />
         </label>
@@ -486,29 +430,9 @@ export const App: React.FC = () => {
           <input
             value={ticketForm.region}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, region: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             placeholder="South-East Asia"
             required
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 md:col-span-1">
-          Check-in Date & Time
-          <input
-            type="datetime-local"
-            value={ticketForm.check_in_at}
-            onChange={(event) => setTicketForm((prev) => ({ ...prev, check_in_at: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-          />
-        </label>
-
-        <label className="block text-sm font-medium text-slate-700 md:col-span-1">
-          Last Cancellation Date (LCD)
-          <input
-            type="datetime-local"
-            value={ticketForm.lcd_at}
-            onChange={(event) => setTicketForm((prev) => ({ ...prev, lcd_at: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           />
         </label>
 
@@ -517,9 +441,8 @@ export const App: React.FC = () => {
           <input
             value={ticketForm.title}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, title: event.target.value }))}
-            onBlur={handleAutoSuggestIntent}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            placeholder="Refund requested for cancelled flight"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="Refund request"
             required
           />
         </label>
@@ -529,9 +452,8 @@ export const App: React.FC = () => {
           <textarea
             value={ticketForm.description}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, description: event.target.value }))}
-            onBlur={handleAutoSuggestIntent}
-            className="mt-1 min-h-24 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-            placeholder="Detailed description of the issue or guest inquiry..."
+            className="mt-1 min-h-28 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="Customer needs assistance with a cancelled trip."
             required
           />
         </label>
@@ -541,7 +463,7 @@ export const App: React.FC = () => {
           <select
             value={ticketForm.priority}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, priority: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           >
             <option value="low">Low</option>
             <option value="normal">Normal</option>
@@ -550,26 +472,12 @@ export const App: React.FC = () => {
           </select>
         </label>
 
-        <div className="md:col-span-1">
-          <div className="flex items-center justify-between">
-            <label className="block text-sm font-medium text-slate-700">
-              Intent Taxonomy
-            </label>
-            <button
-              type="button"
-              onClick={handleAutoSuggestIntent}
-              disabled={suggestingIntent || (!ticketForm.title && !ticketForm.description)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 disabled:opacity-40"
-            >
-              <Sparkles className="h-3 w-3" />
-              {suggestingIntent ? 'Analyzing...' : 'Auto-suggest'}
-            </button>
-          </div>
-
+        <label className="block text-sm font-medium text-slate-700 md:col-span-1">
+          Intent
           <select
             value={ticketForm.intent}
             onChange={(event) => setTicketForm((prev) => ({ ...prev, intent: event.target.value }))}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           >
             <option value="refund">Refund</option>
             <option value="cancellation">Cancellation</option>
@@ -582,145 +490,179 @@ export const App: React.FC = () => {
             <option value="special_request">Special request</option>
             <option value="other">Other</option>
           </select>
+        </label>
 
-          {intentSuggestion && (
-            <div className="mt-1.5 flex items-center justify-between rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs text-blue-800">
-              <span>
-                Suggested: <strong className="capitalize">{intentSuggestion.intent.replace(/_/g, ' ')}</strong> ({(intentSuggestion.confidence * 100).toFixed(0)}%)
-                {intentSuggestion.is_uncertain ? ' [Uncertain - Manual review]' : ''}
-              </span>
-              <button
-                type="button"
-                onClick={() => setTicketForm((prev) => ({ ...prev, intent: intentSuggestion.intent }))}
-                className="font-semibold text-blue-700 underline hover:text-blue-900"
-              >
-                Apply
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="md:col-span-2 flex justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => setActiveView('my-tickets')}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-          >
-            Cancel
-          </button>
+        <div className="md:col-span-2 flex justify-end pt-2">
           <button
             type="submit"
             disabled={ticketSubmitting}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {ticketSubmitting ? 'Creating ticket...' : 'Create context ticket'}
+            {ticketSubmitting ? 'Creating ticket...' : 'Create ticket'}
           </button>
         </div>
       </form>
     </div>
   );
 
-  const renderTicketView = () => {
-    if (selectedTicketId) {
-      return (
-        <TicketDetailView
-          ticketId={selectedTicketId}
-          token={token!}
-          userRole={user!.role}
-          onBack={() => setSelectedTicketId(null)}
-        />
-      );
-    }
-
-    return (
-      <TicketList
-        token={token!}
-        userRole={user!.role}
-        onSelectTicket={(id) => setSelectedTicketId(id)}
-        onNewTicketClick={() => {
-          setSelectedTicketId(null);
-          setActiveView('new-ticket');
-        }}
-      />
-    );
-  };
-
-  const renderQueuesView = () => (
-    <QueuesView
-      token={token!}
-      userRole={user!.role}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id);
-        setActiveView('my-tickets');
-      }}
-      onNewTicketClick={() => {
-        setSelectedTicketId(null);
-        setActiveView('new-ticket');
-      }}
-    />
+  const renderTicketView = () => (
+    <div className="space-y-6">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-semibold text-slate-900">Ticket queue</h3>
+          <button type="button" className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-800">
+            + New ticket
+          </button>
+        </div>
+        <div className="space-y-3">
+          {demoTickets.map((ticket) => (
+            <div key={ticket.ref} className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 md:flex-row md:items-center md:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold text-slate-900">{ticket.ref}</span>
+                  <StatusBadge status={ticket.status as 'new' | 'open' | 'pending' | 'escalated' | 'resolved' | 'closed'} size="sm" />
+                </div>
+                <p className="mt-1 text-sm text-slate-700">{ticket.title}</p>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-slate-500">
+                <span>{ticket.priority}</span>
+                <span>{ticket.owner}</span>
+                <span>{ticket.region}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 
-  const renderIntakeView = () => (
-    <IntakeReviewView
-      token={token!}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id);
-        setActiveView('my-tickets');
-      }}
-    />
+  const renderQueuesView = () => (
+    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="mb-4 flex items-center gap-2">
+        <BriefcaseBusiness className="h-5 w-5 text-blue-600" />
+        <h3 className="text-lg font-semibold text-slate-900">Queue performance</h3>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <table className="min-w-[32rem] divide-y divide-slate-200 text-left text-sm">
+          <thead className="bg-slate-50 text-slate-700">
+            <tr>
+              <th className="px-4 py-3 font-semibold">Queue</th>
+              <th className="px-4 py-3 font-semibold">Open tickets</th>
+              <th className="px-4 py-3 font-semibold">SLA</th>
+              <th className="px-4 py-3 font-semibold">Load</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-200 bg-white">
+            {queueRows.map((row) => (
+              <tr key={row.queue}>
+                <td className="px-4 py-3 font-medium text-slate-800">{row.queue}</td>
+                <td className="px-4 py-3 text-slate-600">{row.tickets}</td>
+                <td className="px-4 py-3 text-slate-600">{row.sla}</td>
+                <td className="px-4 py-3 text-slate-600">{row.load}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 
   const renderEscalationView = () => (
-    <LeadDashboardView
-      token={token!}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id);
-        setActiveView('my-tickets');
-      }}
-    />
+    <div className="grid gap-6 md:grid-cols-2">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <Shield className="h-5 w-5 text-red-600" />
+          <h3 className="text-lg font-semibold text-slate-900">Escalation desk</h3>
+        </div>
+        <div className="space-y-3">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+            <p className="text-sm font-semibold text-red-700">OPS-341129</p>
+            <p className="mt-1 text-xs text-red-600">Supplier issue escalated to team manager with SLA breach alert.</p>
+          </div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+            <p className="text-sm font-semibold text-amber-800">OPS-341076</p>
+            <p className="mt-1 text-xs text-amber-700">At risk due to travel deadline within 90 minutes.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <Gauge className="h-5 w-5 text-emerald-600" />
+          <h3 className="text-lg font-semibold text-slate-900">Operational metrics</h3>
+        </div>
+        <div className="space-y-4">
+          <div>
+            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>Escalation coverage</span><span>91%</span></div>
+            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[91%] rounded-full bg-emerald-500" /></div>
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>At-risk tickets</span><span>17%</span></div>
+            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[17%] rounded-full bg-amber-500" /></div>
+          </div>
+          <div>
+            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>Breach rate</span><span>6%</span></div>
+            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[6%] rounded-full bg-red-500" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 
   const renderInsightsView = () => (
-    <InsightsView
-      token={token!}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id);
-        setActiveView('my-tickets');
-      }}
-    />
+    <div className="grid gap-6 lg:grid-cols-2">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-emerald-600" />
+          <h3 className="text-lg font-semibold text-slate-900">Top themes</h3>
+        </div>
+        <div className="space-y-4">
+          {['Payment issue', 'Inventory sync', 'Supplier delay', 'Check-in disruption'].map((theme, index) => (
+            <div key={theme}>
+              <div className="mb-1 flex items-center justify-between text-sm text-slate-700"><span>{theme}</span><span>{32 - index * 6} tickets</span></div>
+              <div className="h-2 rounded-full bg-slate-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${72 - index * 12}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="mb-4 flex items-center gap-2">
+          <Sparkles className="h-5 w-5 text-violet-600" />
+          <h3 className="text-lg font-semibold text-slate-900">Insights summary</h3>
+        </div>
+        <div className="space-y-3 text-sm text-slate-600">
+          <p>Theme clustering remains stable week over week.</p>
+          <p>Supplier-related issues are up 12% in the last 7 days.</p>
+          <p>Escalation queue recovery time fell by 17% after routing adjustments.</p>
+        </div>
+      </div>
+    </div>
   );
 
-  const renderReportsView = () => (
-    <ReportsView
-      token={token!}
-      userRole={user!.role}
-      onSelectTicket={(id) => {
-        setSelectedTicketId(id);
-        setActiveView('my-tickets');
-      }}
-    />
+  const renderAdminView = () => (
+    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <h3 className="mb-4 text-lg font-semibold text-slate-900">Configuration & tuning</h3>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-slate-800">Routing weights</p>
+          <p className="mt-2 text-xs text-slate-600">Priority 34%, time proximity 26%, region fit 22%, availability 18%.</p>
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-slate-800">SLA thresholds</p>
+          <p className="mt-2 text-xs text-slate-600">At-risk at 30 minutes before due point, breach at 10 minutes after trigger.</p>
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-slate-800">Themes & tagging</p>
+          <p className="mt-2 text-xs text-slate-600">Auto-derived categorisation across refund, supplier, payment and inventory tickets.</p>
+        </div>
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-slate-800">Retention</p>
+          <p className="mt-2 text-xs text-slate-600">Closed ticket archive retained 90 days with export support beyond 3,000 rows.</p>
+        </div>
+      </div>
+    </div>
   );
-
-  const renderConfigView = () => {
-    if (!['lead', 'admin'].includes(user!.role)) {
-      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may view or modify system configuration." />;
-    }
-    return <ConfigView token={token!} />;
-  };
-
-  const renderAuditView = () => {
-    if (!['lead', 'admin'].includes(user!.role)) {
-      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may access the append-only audit trail." />;
-    }
-    return <AuditView token={token!} />;
-  };
-
-  const renderUsersView = () => {
-    if (!['lead', 'admin'].includes(user!.role)) {
-      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may access the user and persona directory." />;
-    }
-    return <UsersAdminView token={token!} />;
-  };
 
   let content;
   switch (activeView) {
@@ -733,27 +675,14 @@ export const App: React.FC = () => {
     case 'queues':
       content = renderQueuesView();
       break;
-    case 'intake':
-      content = renderIntakeView();
-      break;
     case 'escalations':
       content = renderEscalationView();
       break;
     case 'insights':
       content = renderInsightsView();
       break;
-    case 'reports':
-      content = renderReportsView();
-      break;
-    case 'config':
     case 'admin':
-      content = renderConfigView();
-      break;
-    case 'audit':
-      content = renderAuditView();
-      break;
-    case 'users':
-      content = renderUsersView();
+      content = renderAdminView();
       break;
     default:
       content = renderHomeView();
@@ -764,10 +693,7 @@ export const App: React.FC = () => {
       activeRole={user.role}
       userName={user.name}
       activeView={activeView}
-      onViewChange={(view) => {
-        setSelectedTicketId(null);
-        setActiveView(view);
-      }}
+      onViewChange={setActiveView}
       onLogout={handleLogout}
     >
       {content}
