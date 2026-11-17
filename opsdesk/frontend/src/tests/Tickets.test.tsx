@@ -85,6 +85,9 @@ describe('TicketDetailView Component', () => {
       if (urlStr.endsWith('/suggested-links')) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve([]) } as Response);
       }
+      if (urlStr.includes('/conversations/tickets/')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve([]) } as Response);
+      }
       return Promise.resolve({ ok: true, json: () => Promise.resolve(mockTicket) } as Response);
     });
 

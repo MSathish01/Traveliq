@@ -14,8 +14,13 @@ from opsdesk.backend.app.core.models import (
     Agency,
     AuditEvent,
     ConfigVersion,
+    OutboxMessage,
+    SideConversation,
+    SideMessage,
+    SideRecipient,
     Ticket,
     TimelineEvent,
+    TransferReview,
     User,
 )
 
@@ -144,6 +149,125 @@ def seed(db: Session, password: str) -> None:
                     type="ticket.created",
                     summary="Ticket created from synthetic demo data",
                     metadata_json={"seeded": True},
+                )
+            )
+
+    # Journey C Seed: Transferred ticket with active supplier side conversation & role-bound recipient
+    c_ticket = db.query(Ticket).filter(Ticket.ref == "OPS-100003").one_or_none()
+    if c_ticket is None:
+        agent1 = users_by_email.get("agent1@opsdesk.example.test")
+        agent2 = users_by_email.get("agent2@opsdesk.example.test")
+        lotus_req = users_by_email.get("requester@lotus.example.test")
+        lotus_agency = agency_by_name.get("Lotus Horizon")
+
+        if agent1 and agent2 and lotus_req and lotus_agency:
+            c_ticket = Ticket(
+                ref="OPS-100003",
+                agency_id=lotus_agency.id,
+                requester_id=lotus_req.id,
+                tboh="TBOH-300412",
+                title="Rate discrepancy check: Marriott Resort Phuket",
+                description="Voucher indicates $180/night inclusive of tax, hotel charging guest $220 upon check-in.",
+                priority="high",
+                intent="inventory_sync",
+                status="open",
+                owner_id=agent2.id,
+                queue="assigned",
+                region="South-East Asia",
+            )
+            db.add(c_ticket)
+            db.flush()
+
+            # Side conversation with supplier
+            conv = SideConversation(
+                ticket_id=c_ticket.id,
+                kind="supplier",
+                subject="Phuket Marriott Reservation Rate Adjustment",
+                created_by=agent1.id,
+                status="active",
+            )
+            db.add(conv)
+            db.flush()
+
+            # Explicit recipients: external, internal (prev owner), role_ref
+            rec_ext = SideRecipient(
+                conversation_id=conv.id,
+                kind="external_email",
+                value="reservations@marriott-phuket.example.test",
+                active=True,
+            )
+            rec_prev = SideRecipient(
+                conversation_id=conv.id,
+                kind="internal_user",
+                value=agent1.id,
+                active=True,
+            )
+            rec_role = SideRecipient(
+                conversation_id=conv.id,
+                kind="role_ref",
+                value="ticket_owner",
+                active=True,
+            )
+            db.add_all([rec_ext, rec_prev, rec_role])
+            db.flush()
+
+            # Internal note (never in outbox)
+            msg_int = SideMessage(
+                conversation_id=conv.id,
+                visibility="internal",
+                body="Audited contract rate: contracted rate is $180. Awaiting GM approval on supplier end.",
+                author_id=agent1.id,
+            )
+            # External reply (in outbox)
+            msg_ext = SideMessage(
+                conversation_id=conv.id,
+                visibility="external",
+                body="Dear Reservations, please apply voucher rate of $180 net for booking TBOH-300412.",
+                author_id=agent1.id,
+            )
+            db.add_all([msg_int, msg_ext])
+            db.flush()
+
+            # Outbox message delivered
+            outbox_msg = OutboxMessage(
+                conversation_id=conv.id,
+                message_id=msg_ext.id,
+                recipient="reservations@marriott-phuket.example.test",
+                status="delivered",
+                payload={"subject": conv.subject, "body": msg_ext.body},
+                attempts=1,
+            )
+            db.add(outbox_msg)
+
+            # Transfer review saved
+            tr = TransferReview(
+                ticket_id=c_ticket.id,
+                conversation_id=conv.id,
+                before={
+                    "recipients": [
+                        {"id": rec_ext.id, "kind": "external_email", "value": rec_ext.value},
+                        {"id": rec_prev.id, "kind": "internal_user", "value": agent1.id, "display_name": f"{agent1.name} (agent)"},
+                        {"id": rec_role.id, "kind": "role_ref", "value": "ticket_owner", "display_name": f"{agent1.name} [Ticket Owner]"},
+                    ]
+                },
+                after={
+                    "recipients": [
+                        {"id": rec_ext.id, "kind": "external_email", "value": rec_ext.value, "note": "External recipient remains unchanged."},
+                        {"id": rec_prev.id, "kind": "internal_user", "value": agent1.id, "note": "Internal user remains unchanged (flagged as previous owner)."},
+                        {"id": rec_role.id, "kind": "role_ref", "value": "ticket_owner", "note": f"Role-bound recipient 'ticket_owner' re-resolved from {agent1.name} to {agent2.name}."},
+                    ]
+                },
+            )
+            db.add(tr)
+
+            # Timeline events
+            db.add(
+                TimelineEvent(
+                    ticket_id=c_ticket.id,
+                    actor_id=agent1.id,
+                    type="ticket.transferred",
+                    summary=f"Ticket transferred from {agent1.name} to {agent2.name}. Recipient review performed.",
+                    metadata_json={"previous_owner_id": agent1.id, "new_owner_id": agent2.id},
                 )
             )
 

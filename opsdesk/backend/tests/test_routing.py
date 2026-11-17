@@ -71,22 +71,23 @@ def cleanup_records(ticket_ids=None, user_ids=None, agency_ids=None):
 def test_ot06_routing_scorer_and_reasons(client):
     """OT06: Routing scorer uses region, availability, capacity, skill; reason stored; deterministic."""
     db = SessionLocal()
-    agency = Agency(name=f"Agency Routing {uuid.uuid4().hex}", region="South-East Asia", country="SG", tier="gold")
+    unique_region = f"SE-Asia-{uuid.uuid4().hex[:6]}"
+    agency = Agency(name=f"Agency Routing {uuid.uuid4().hex}", region=unique_region, country="SG", tier="gold")
     db.add(agency)
     db.commit()
     db.refresh(agency)
     db.close()
 
     lead = create_test_user("lead", agency.id)
-    # Agent 1: Region match (South-East Asia), online, refund skill, high capacity
-    agent_se_asia = create_test_user("agent", agency.id, regions=["South-East Asia"], skills=["refund"], availability="online", capacity=6)
+    # Agent 1: Unique Region match, online, refund skill, high capacity
+    agent_se_asia = create_test_user("agent", agency.id, regions=[unique_region], skills=["refund"], availability="online", capacity=6)
     # Agent 2: Cross region (Europe), online, refund skill
     agent_europe = create_test_user("agent", agency.id, regions=["Europe"], skills=["refund"], availability="online", capacity=6)
 
     login = client.post("/api/v1/auth/login", json={"email": lead.email, "password": "test-password-123"})
     token = login.json()["access_token"]
 
-    # 1. Create a South-East Asia refund ticket -> Agent 1 should win based on region score (40 pts)
+    # 1. Create a ticket in unique_region -> Agent 1 should win based on region score (40 pts)
     t1_res = client.post(
         "/api/v1/tickets",
         json={
@@ -96,7 +97,7 @@ def test_ot06_routing_scorer_and_reasons(client):
             "description": "Flight was cancelled by carrier. Requesting refund.",
             "priority": "normal",
             "intent": "refund",
-            "region": "South-East Asia",
+            "region": unique_region,
         },
         headers={"Authorization": f"Bearer {token}"},
     )
@@ -104,7 +105,7 @@ def test_ot06_routing_scorer_and_reasons(client):
     t1 = t1_res.json()
     assert t1["owner_id"] == agent_se_asia.id
     assert t1["queue"] == "assigned"
-    assert "South-East Asia" in t1["routing_reason"]
+    assert unique_region in t1["routing_reason"]
     assert agent_se_asia.name in t1["routing_reason"]
 
     # 2. Check routing decision recorded in database
@@ -113,7 +114,7 @@ def test_ot06_routing_scorer_and_reasons(client):
     assert decision is not None
     assert decision.agent_id == agent_se_asia.id
     assert decision.score > 0
-    assert "region South-East Asia match" in decision.reason
+    assert f"region {unique_region} match" in decision.reason
     db.close()
 
     # 3. Test Fallback to Triage when no eligible agents:

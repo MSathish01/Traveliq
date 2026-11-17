@@ -9,7 +9,10 @@ import {
   Sparkles,
   Compass,
   RotateCcw,
+  ArrowRightLeft,
 } from 'lucide-react';
+import { SideConversationsCard } from '../conversations/SideConversationsCard';
+import { TransferTicketDialog } from '../conversations/TransferTicketDialog';
 
 export interface TicketData {
   id: string;
@@ -89,6 +92,7 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [manualLinkId, setManualLinkId] = useState('');
+  const [showTransferModal, setShowTransferModal] = useState(false);
 
   const fetchTicketDetails = async () => {
     try {
@@ -403,6 +407,15 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
 
               <div className="flex flex-wrap items-center gap-2">
                 <button
+                  onClick={() => setShowTransferModal(true)}
+                  disabled={actionLoading}
+                  className="inline-flex items-center gap-1 rounded border border-indigo-300 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                  data-testid="transfer-ticket-button"
+                >
+                  <ArrowRightLeft className="h-3 w-3" />
+                  Transfer
+                </button>
+                <button
                   onClick={handleReRoute}
                   disabled={actionLoading}
                   className="inline-flex items-center gap-1 rounded border border-blue-300 bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50"
@@ -426,8 +439,16 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        {/* Left Column: Activity Timeline (OT02) */}
-        <div className="space-y-4 lg:col-span-2">
+        {/* Left Column: Side Conversations & Activity Timeline */}
+        <div className="space-y-6 lg:col-span-2">
+          {/* Side Conversations Card (OT09, OT10, OT11) */}
+          <SideConversationsCard
+            ticketId={ticket.id}
+            ticketRef={ticket.ref}
+            token={token}
+            userRole={userRole}
+          />
+
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h3 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900">
               <Clock className="h-4 w-4 text-blue-600" />
@@ -578,6 +599,19 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           </div>
         </div>
       </div>
+      {/* Transfer Ticket Dialog (OT10) */}
+      {showTransferModal && (
+        <TransferTicketDialog
+          ticketId={ticket.id}
+          currentOwnerName={ticket.owner_name}
+          token={token}
+          onClose={() => setShowTransferModal(false)}
+          onTransferred={() => {
+            fetchTicketDetails();
+            onTicketUpdated?.();
+          }}
+        />
+      )}
     </div>
   );
 };

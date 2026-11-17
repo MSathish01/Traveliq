@@ -163,6 +163,7 @@ class OutboxMessage(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     conversation_id: Mapped[str | None] = mapped_column(ForeignKey("side_conversations.id", ondelete="CASCADE"), nullable=True)
+    message_id: Mapped[str | None] = mapped_column(ForeignKey("side_messages.id", ondelete="CASCADE"), nullable=True)
     recipient: Mapped[str] = mapped_column(String(200), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="queued", nullable=False)
     payload: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)

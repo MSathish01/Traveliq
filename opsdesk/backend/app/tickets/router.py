@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from opsdesk.backend.app.auth_access.dependencies import get_current_user
+from opsdesk.backend.app.conversations.schemas import TicketTransferRequest, TicketTransferResponse
+from opsdesk.backend.app.conversations.service import transfer_ticket_and_review
 from opsdesk.backend.app.core.config import settings
 from opsdesk.backend.app.core.database import get_db
 from opsdesk.backend.app.core.errors import ConflictError, ForbiddenError, NotFoundError
@@ -525,6 +527,32 @@ def unassign_ticket_endpoint(
 
     updated = assign_ticket_owner(db, ticket, None, actor=user)
     return _ticket_payload(updated, db)
+
+
+@router.post("/{ticket_id}/transfer", response_model=TicketTransferResponse)
+def transfer_ticket_endpoint(
+    ticket_id: str,
+    payload: TicketTransferRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may transfer tickets")
+
+    try:
+        response = transfer_ticket_and_review(
+            db=db,
+            ticket=ticket,
+            new_owner_id=payload.new_owner_id,
+            note=payload.note,
+            actor=user,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return response
 
 
 @router.patch("/{ticket_id}/assign", response_model=TicketRead)

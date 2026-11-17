@@ -42,6 +42,12 @@ if settings.DATABASE_URL.startswith("sqlite"):
                 with engine.begin() as connection:
                     connection.execute(text("ALTER TABLE ticket_links ADD COLUMN similarity FLOAT"))
 
+        if "outbox" in tables:
+            existing = {column["name"] for column in inspector.get_columns("outbox")}
+            if "message_id" not in existing:
+                with engine.begin() as connection:
+                    connection.execute(text("ALTER TABLE outbox ADD COLUMN message_id VARCHAR(36)"))
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

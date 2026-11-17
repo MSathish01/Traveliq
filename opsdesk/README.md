@@ -92,7 +92,11 @@ chmod +x ./opsdesk/scripts/test.sh
   - Full assignment lifecycle: assign, reassign, unassign with timeline audit logging (OT07)
   - 5 Operational Queue Views: Triage, My Queue, By Region, By Intent, Linked Cases (OT08)
   - Priority-first queue sorting (`urgent` > `high` > `normal` > `low`, then `created_at` ASC)
-- [ ] **Phase 4: MVP-3 Side Conversations & Outbox**
+- [x] **Phase 4: MVP-3 Side Conversations & Outbox**
+  - Explicit recipient list per thread (external, internal, role-bound `ticket_owner`) (OT09)
+  - Transfer review: re-checks recipients upon handover, updates role-bound, preserves external, flags previous owner (OT10)
+  - Internal notes vs external replies with visible labels; internal notes never reach outbox or requesters (OT11)
+  - Outbox delivery simulation (`queued`, `sent`, `delivered`, `failed`) with retry limit
 - [ ] **Phase 5: MVP-4 Travel-Aware SLA & Escalation Manager**
 - [ ] **Phase 6: MVP-5 Insights & MVP-6 Data Access / Export**
 - [ ] **Phase 7: MVP-7 Roles Hardening & Quality**
@@ -184,4 +188,39 @@ Five purpose-built operational queue feeds:
 All queues are strictly ordered by operational urgency:
 1. Priority Rank: `urgent` (4) > `high` (3) > `normal` (2) > `low` (1)
 2. In-band Age: `created_at ASC` (oldest open tickets first)
+
+---
+
+## 8. MVP-3 Side Conversations, Recipient Transfer & Outbox (Phase 4)
+
+### 8.1 Explicit Thread Recipients (OT09)
+Side conversations decouple internal discussions and third-party supplier inquiries from the primary ticket channel:
+- **Thread-Scoped Recipient Lists:** Recipients belong to specific conversation threads, preventing inadvertent broadcast to general ticket followers.
+- **Three Recipient Kinds:**
+  1. `external_email`: Validated third-party email addresses (hotel suppliers, airline partners, GDS desks).
+  2. `internal_user`: Named internal colleagues or specialists.
+  3. `role_ref`: Role-bound references (e.g. `ticket_owner`, `escalation_manager`).
+- **Validation**: Strict RFC email validation for `external_email`. External replies require at least one active recipient before dispatch.
+
+### 8.2 Safe Ticket Transfer & Recipient Review (OT10)
+Transferring a ticket (`POST /api/v1/tickets/{id}/transfer`) automatically audits all active side conversation threads:
+- **External Emails:** Preserved **unchanged** (`reservations@airline.com` is never replaced or stripped).
+- **Internal Users:** Preserved **unchanged**, with previous owners explicitly flagged (`flagged as previous owner`).
+- **Role-Bound Recipients (`ticket_owner`):** Automatically re-resolved to the **new ticket owner**.
+- **Audit & Review Persistence:** Generates a structured `TransferReview` snapshot recording before and after recipient states and writes a `ticket.transferred` timeline event.
+
+### 8.3 Internal Notes vs. External Replies (OT11)
+- **Internal Notes:**
+  - Clearly styled with an amber lock badge.
+  - Visible only to internal agents and managers.
+  - **Zero outbox footprint**: Guaranteed never to generate outbox records or reach external suppliers or requesters.
+- **External Replies:**
+  - Styled with a blue dispatch badge.
+  - Generates an `OutboxMessage` record for each active recipient.
+
+### 8.4 Simulated Outbox Delivery & Retry
+- **Delivery States:** `queued` $\rightarrow$ `sent` $\rightarrow$ `delivered` (or `failed`).
+- **Failure Simulation & Resilience:** Network or MTA rejections simulate `failed` state with detailed error logs.
+- **Retry Mechanism:** Failed dispatches can be retried on-demand (`POST /api/v1/conversations/outbox/{id}/retry`), incrementing attempt counts up to a maximum threshold of 3 attempts.
+
 
