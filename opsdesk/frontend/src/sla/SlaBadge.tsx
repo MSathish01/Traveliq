@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, AlertTriangle, AlertOctagon, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, AlertOctagon, CheckCircle2 } from 'lucide-react';
 
 interface SlaBadgeProps {
   state?: 'on_track' | 'at_risk' | 'breached' | string;
@@ -11,7 +11,7 @@ interface SlaBadgeProps {
 export const SlaBadge: React.FC<SlaBadgeProps> = ({
   state = 'on_track',
   timeRemainingMinutes,
-  percentConsumed,
+  percentConsumed: _percentConsumed,
   showDetails = false,
 }) => {
   const formatRemaining = (mins: number) => {

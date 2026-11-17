@@ -48,6 +48,19 @@ if settings.DATABASE_URL.startswith("sqlite"):
                 with engine.begin() as connection:
                     connection.execute(text("ALTER TABLE outbox ADD COLUMN message_id VARCHAR(36)"))
 
+        if "themes" in tables:
+            existing = {column["name"] for column in inspector.get_columns("themes")}
+            if "product_or_bug_link" not in existing:
+                with engine.begin() as connection:
+                    connection.execute(text("ALTER TABLE themes ADD COLUMN product_or_bug_link VARCHAR(255)"))
+
+        if "archive_tickets" in tables:
+            existing = {column["name"] for column in inspector.get_columns("archive_tickets")}
+            for col, ddl in {"tboh": "VARCHAR(32) DEFAULT 'UNKNOWN'", "ref": "VARCHAR(24) DEFAULT 'UNKNOWN'"}.items():
+                if col not in existing:
+                    with engine.begin() as connection:
+                        connection.execute(text(f"ALTER TABLE archive_tickets ADD COLUMN {col} {ddl}"))
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

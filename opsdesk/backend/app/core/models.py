@@ -224,6 +224,7 @@ class Theme(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     name: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    product_or_bug_link: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
@@ -238,9 +239,15 @@ class TicketTheme(Base):
 
 class ArchiveTicket(Base):
     __tablename__ = "archive_tickets"
+    __table_args__ = (
+        Index("ix_archive_tickets_tboh", "tboh"),
+        Index("ix_archive_tickets_ref", "ref"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    ticket_id: Mapped[str] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False)
+    ticket_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    ref: Mapped[str] = mapped_column(String(24), default="UNKNOWN", nullable=False)
+    tboh: Mapped[str] = mapped_column(String(32), default="UNKNOWN", nullable=False)
     payload: Mapped[dict] = mapped_column(JSON, nullable=False)
     archived_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 

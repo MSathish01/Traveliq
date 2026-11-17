@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FastForward, RotateCcw, Clock, Sparkles } from 'lucide-react';
+import { RotateCcw, Clock } from 'lucide-react';
 
 interface SimulationClockWidgetProps {
   token: string;

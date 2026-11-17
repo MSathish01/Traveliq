@@ -9,7 +9,6 @@ import {
   ArrowRight,
   RotateCcw,
   Calendar,
-  Users,
 } from 'lucide-react';
 import { SimulationClockWidget } from '../sla/SimulationClockWidget';
 import { SlaBadge } from '../sla/SlaBadge';

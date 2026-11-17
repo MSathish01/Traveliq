@@ -11,6 +11,7 @@ import {
   RotateCcw,
   ArrowRightLeft,
   ShieldAlert,
+  Tag,
 } from 'lucide-react';
 import { SideConversationsCard } from '../conversations/SideConversationsCard';
 import { TransferTicketDialog } from '../conversations/TransferTicketDialog';
@@ -37,6 +38,7 @@ export interface TicketData {
   due_at?: string | null;
   sla_state?: string | null;
   sla_time_remaining_minutes?: number | null;
+  themes?: string[];
   region: string;
   created_at: string;
   updated_at: string;
@@ -106,6 +108,9 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
     time_remaining_minutes: number;
     percent_consumed: number;
   } | null>(null);
+  const [ticketThemes, setTicketThemes] = useState<Array<{ id: string; name: string }>>([]);
+  const [newThemeInput, setNewThemeInput] = useState('');
+  const [taggingTheme, setTaggingTheme] = useState(false);
 
   const fetchTicketDetails = async () => {
     try {
@@ -151,10 +156,58 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           if (data) setSlaState(data);
         })
         .catch(() => {});
+
+      // Fetch Themes (OT16)
+      fetch(`/api/v1/tickets/${ticketId}/themes`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.json() : []))
+        .then((themes) => {
+          if (Array.isArray(themes)) setTicketThemes(themes);
+        })
+        .catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error loading ticket');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleAddThemeTag = async (themeName: string) => {
+    if (!themeName.trim()) return;
+    try {
+      setTaggingTheme(true);
+      const res = await fetch(`/api/v1/tickets/${ticketId}/themes`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ theme_name: themeName.trim() }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setTicketThemes(updated);
+        setNewThemeInput('');
+      }
+    } catch {
+      // Ignored
+    } finally {
+      setTaggingTheme(false);
+    }
+  };
+
+  const handleRemoveThemeTag = async (themeId: string) => {
+    try {
+      const res = await fetch(`/api/v1/tickets/${ticketId}/themes/${themeId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        setTicketThemes((prev) => prev.filter((t) => t.id !== themeId));
+      }
+    } catch {
+      // Ignored
     }
   };
 
@@ -650,6 +703,61 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
             )}
           </div>
 
+          {/* Themes Panel (OT16) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
+                <Tag className="h-4 w-4 text-blue-600" />
+                Operational Themes ({ticketThemes.length})
+              </h3>
+              <span className="text-[10px] text-slate-400 font-medium">Auto &amp; Agent Tagged</span>
+            </div>
+
+            {ticketThemes.length === 0 ? (
+              <p className="text-xs text-slate-400">No themes tagged yet.</p>
+            ) : (
+              <div className="flex flex-wrap gap-1.5">
+                {ticketThemes.map((th) => (
+                  <span
+                    key={th.id}
+                    className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 border border-blue-200"
+                  >
+                    <span>{th.name}</span>
+                    {userRole !== 'requester' && (
+                      <button
+                        onClick={() => handleRemoveThemeTag(th.id)}
+                        className="text-blue-400 hover:text-blue-700"
+                        title="Remove tag"
+                      >
+                        &times;
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {userRole !== 'requester' && (
+              <div className="pt-2 border-t border-slate-100 flex gap-2">
+                <input
+                  type="text"
+                  value={newThemeInput}
+                  onChange={(e) => setNewThemeInput(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddThemeTag(newThemeInput)}
+                  placeholder="e.g. refund delay"
+                  className="w-full rounded border border-slate-300 px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500"
+                />
+                <button
+                  onClick={() => handleAddThemeTag(newThemeInput)}
+                  disabled={!newThemeInput.trim() || taggingTheme}
+                  className="rounded bg-slate-800 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-50"
+                >
+                  + Tag
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Suggested Links Panel (OT04 Rule L3) */}
           <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-amber-900">
@@ -709,6 +817,7 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
       {showEscalateModal && (
         <EscalateTicketDialog
           ticketId={ticket.id}
+          ticketRef={ticket.ref}
           token={token}
           onClose={() => setShowEscalateModal(false)}
           onEscalated={() => {

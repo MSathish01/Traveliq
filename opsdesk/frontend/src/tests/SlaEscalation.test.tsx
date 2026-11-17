@@ -1,4 +1,3 @@
-import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SlaBadge } from '../sla/SlaBadge';
@@ -39,7 +38,7 @@ describe('Phase 5: Travel-Aware SLA & Escalation Frontend Tests', () => {
         offset_minutes: 0,
       };
 
-      global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      global.fetch = vi.fn().mockImplementation((url: string, _opts?: any) => {
         if (url.includes('/api/v1/sla/clock/advance')) {
           return Promise.resolve({
             ok: true,
@@ -78,7 +77,7 @@ describe('Phase 5: Travel-Aware SLA & Escalation Frontend Tests', () => {
 
   describe('EscalateTicketDialog Component (OT14)', () => {
     it('submits escalation request with selected reason and note', async () => {
-      global.fetch = vi.fn().mockImplementation((url: string, opts?: any) => {
+      global.fetch = vi.fn().mockImplementation((url: string, _opts?: any) => {
         if (url.includes('/api/v1/tickets/ticket-123/escalate')) {
           return Promise.resolve({
             ok: true,
@@ -100,6 +99,7 @@ describe('Phase 5: Travel-Aware SLA & Escalation Frontend Tests', () => {
       render(
         <EscalateTicketDialog
           ticketId="ticket-123"
+          ticketRef="TKT-123"
           token="mock-token"
           onClose={onClose}
           onEscalated={onEscalated}

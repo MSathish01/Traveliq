@@ -7,6 +7,8 @@ import { TicketDetailView } from './tickets/TicketDetailView';
 import { TicketList } from './tickets/TicketList';
 import { QueuesView } from './queues/QueuesView';
 import { LeadDashboardView } from './dashboard/LeadDashboardView';
+import { InsightsView } from './insights/InsightsView';
+import { ReportsView } from './reports/ReportsView';
 import {
   CheckCircle2,
   Clock,
@@ -15,9 +17,6 @@ import {
   ShieldCheck,
   Server,
   Sparkles,
-  Gauge,
-  Shield,
-  BarChart3,
 } from 'lucide-react';
 
 interface HealthInfo {
@@ -667,34 +666,24 @@ export const App: React.FC = () => {
   );
 
   const renderInsightsView = () => (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <BarChart3 className="h-5 w-5 text-emerald-600" />
-          <h3 className="text-lg font-semibold text-slate-900">Top themes</h3>
-        </div>
-        <div className="space-y-4">
-          {['Payment issue', 'Inventory sync', 'Supplier delay', 'Check-in disruption'].map((theme, index) => (
-            <div key={theme}>
-              <div className="mb-1 flex items-center justify-between text-sm text-slate-700"><span>{theme}</span><span>{32 - index * 6} tickets</span></div>
-              <div className="h-2 rounded-full bg-slate-200"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${72 - index * 12}%` }} /></div>
-            </div>
-          ))}
-        </div>
-      </div>
+    <InsightsView
+      token={token!}
+      onSelectTicket={(id) => {
+        setSelectedTicketId(id);
+        setActiveView('my-tickets');
+      }}
+    />
+  );
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-violet-600" />
-          <h3 className="text-lg font-semibold text-slate-900">Insights summary</h3>
-        </div>
-        <div className="space-y-3 text-sm text-slate-600">
-          <p>Theme clustering remains stable week over week.</p>
-          <p>Supplier-related issues are up 12% in the last 7 days.</p>
-          <p>Escalation queue recovery time fell by 17% after routing adjustments.</p>
-        </div>
-      </div>
-    </div>
+  const renderReportsView = () => (
+    <ReportsView
+      token={token!}
+      userRole={user!.role}
+      onSelectTicket={(id) => {
+        setSelectedTicketId(id);
+        setActiveView('my-tickets');
+      }}
+    />
   );
 
   const renderAdminView = () => (
@@ -737,6 +726,9 @@ export const App: React.FC = () => {
       break;
     case 'insights':
       content = renderInsightsView();
+      break;
+    case 'reports':
+      content = renderReportsView();
       break;
     case 'admin':
       content = renderAdminView();

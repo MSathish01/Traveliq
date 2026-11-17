@@ -53,10 +53,14 @@ ALLOWED_STATUS_TRANSITIONS = {
 
 def _ticket_payload(ticket: Ticket, db: Session | None = None) -> dict:
     data = TicketRead.model_validate(ticket).model_dump()
-    if db and ticket.owner_id:
-        owner = db.query(User).filter(User.id == ticket.owner_id).first()
-        if owner:
-            data["owner_name"] = owner.name
+    if db:
+        if ticket.owner_id:
+            owner = db.query(User).filter(User.id == ticket.owner_id).first()
+            if owner:
+                data["owner_name"] = owner.name
+        from opsdesk.backend.app.insights.service import get_ticket_themes
+        applied_themes = get_ticket_themes(db, ticket.id)
+        data["themes"] = [t.name for t in applied_themes]
     return data
 
 
@@ -227,6 +231,10 @@ def create_ticket(
     # Automatically initialize SLA state and due date (OT12)
     update_ticket_sla(db, ticket)
 
+    # Automatically tag themes based on rules (OT16)
+    from opsdesk.backend.app.insights.service import auto_tag_ticket_themes
+    auto_tag_ticket_themes(db, ticket)
+
     db.refresh(ticket)
     return _ticket_payload(ticket, db)
 
@@ -241,7 +249,7 @@ def get_ticket(
     if ticket is None:
         raise NotFoundError("Ticket not found")
     _ensure_ticket_access(ticket, user)
-    return _ticket_payload(ticket)
+    return _ticket_payload(ticket, db)
 
 
 @router.patch("/{ticket_id}/status", response_model=TicketRead)
@@ -639,3 +647,90 @@ def get_ticket_by_ref(
         raise NotFoundError("Ticket not found")
     _ensure_ticket_access(ticket, user)
     return _ticket_payload(ticket)
+
+
+# -------------------------------------------------------------
+# Ticket Themes Endpoints (OT16)
+# -------------------------------------------------------------
+
+@router.get("/{ticket_id}/themes")
+def get_ticket_themes_endpoint(
+    ticket_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise NotFoundError("Ticket not found")
+    _ensure_ticket_access(ticket, user)
+
+    from opsdesk.backend.app.insights.service import get_ticket_themes
+    themes = get_ticket_themes(db, ticket.id)
+    return [{"id": t.id, "name": t.name, "product_or_bug_link": t.product_or_bug_link} for t in themes]
+
+
+@router.post("/{ticket_id}/themes")
+def add_ticket_theme_endpoint(
+    ticket_id: str,
+    payload: dict,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only operational roles can tag themes")
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise NotFoundError("Ticket not found")
+
+    theme_name = payload.get("theme_name")
+    if not theme_name or not isinstance(theme_name, str) or not theme_name.strip():
+        raise HTTPException(status_code=400, detail="theme_name is required")
+
+    from opsdesk.backend.app.insights.service import tag_ticket
+    tag_ticket(db, ticket.id, theme_name.strip())
+
+    _create_timeline_event(
+        db,
+        ticket.id,
+        "theme.added",
+        f"Theme '{theme_name.strip()}' tagged by {user.name}",
+        actor_id=user.id,
+        metadata={"theme_name": theme_name.strip()},
+    )
+    db.commit()
+
+    from opsdesk.backend.app.insights.service import get_ticket_themes
+    themes = get_ticket_themes(db, ticket.id)
+    return [{"id": t.id, "name": t.name, "product_or_bug_link": t.product_or_bug_link} for t in themes]
+
+
+@router.delete("/{ticket_id}/themes/{theme_id}")
+def remove_ticket_theme_endpoint(
+    ticket_id: str,
+    theme_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only operational roles can remove themes")
+
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if not ticket:
+        raise NotFoundError("Ticket not found")
+
+    from opsdesk.backend.app.insights.service import untag_ticket
+    removed = untag_ticket(db, ticket.id, theme_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail="Theme tag not found on this ticket")
+
+    _create_timeline_event(
+        db,
+        ticket.id,
+        "theme.removed",
+        f"Theme tag removed by {user.name}",
+        actor_id=user.id,
+        metadata={"theme_id": theme_id},
+    )
+    db.commit()
+    return {"status": "ok", "message": "Theme removed"}
