@@ -6,7 +6,7 @@ from sqlalchemy import case, func
 
 from opsdesk.backend.app.auth_access.dependencies import get_current_user, require_roles
 from opsdesk.backend.app.core.database import get_db
-from opsdesk.backend.app.core.models import Ticket, TicketLink, User
+from opsdesk.backend.app.core.models import SlaState, Ticket, TicketLink, User
 from opsdesk.backend.app.routing.service import (
     assign_ticket_owner,
     evaluate_routing,
@@ -51,6 +51,15 @@ def enrich_ticket_read(ticket: Ticket, db: Session) -> TicketRead:
         if owner:
             owner_name = owner.name
 
+    from opsdesk.backend.app.sla.service import get_current_time
+
+    sla_rec = db.query(SlaState).filter(SlaState.ticket_id == ticket.id).first()
+    sla_state_val = sla_rec.state if sla_rec else None
+    remaining_mins = None
+    if sla_rec:
+        now = get_current_time()
+        remaining_mins = max(0, int((sla_rec.due_at - now).total_seconds() / 60))
+
     data = {
         "id": ticket.id,
         "ref": ticket.ref,
@@ -71,6 +80,8 @@ def enrich_ticket_read(ticket: Ticket, db: Session) -> TicketRead:
         "check_in_at": ticket.check_in_at,
         "lcd_at": ticket.lcd_at,
         "due_at": ticket.due_at,
+        "sla_state": sla_state_val,
+        "sla_time_remaining_minutes": remaining_mins,
         "created_at": ticket.created_at,
         "updated_at": ticket.updated_at,
         "closed_at": ticket.closed_at,
@@ -225,10 +236,19 @@ def get_all_queues(
         .all()
     )
 
+    # 6. Escalation Queue (Phase 5)
+    escalation_tickets = (
+        base_query.filter((Ticket.status == "escalated") | (Ticket.queue == "escalation"))
+        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
+        .limit(100)
+        .all()
+    )
+
     return {
         "triage": [enrich_ticket_read(t, db) for t in triage_tickets],
         "my_queue": [enrich_ticket_read(t, db) for t in my_tickets],
         "by_region": [enrich_ticket_read(t, db) for t in region_tickets],
         "by_intent": [enrich_ticket_read(t, db) for t in intent_tickets],
         "linked_cases": [enrich_ticket_read(t, db) for t in linked_tickets],
+        "escalation": [enrich_ticket_read(t, db) for t in escalation_tickets],
     }

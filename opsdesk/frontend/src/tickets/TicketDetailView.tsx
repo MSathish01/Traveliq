@@ -10,9 +10,12 @@ import {
   Compass,
   RotateCcw,
   ArrowRightLeft,
+  ShieldAlert,
 } from 'lucide-react';
 import { SideConversationsCard } from '../conversations/SideConversationsCard';
 import { TransferTicketDialog } from '../conversations/TransferTicketDialog';
+import { SlaBadge } from '../sla/SlaBadge';
+import { EscalateTicketDialog } from '../sla/EscalateTicketDialog';
 
 export interface TicketData {
   id: string;
@@ -31,6 +34,9 @@ export interface TicketData {
   status: 'new' | 'open' | 'pending' | 'escalated' | 'resolved' | 'closed';
   check_in_at: string | null;
   lcd_at: string | null;
+  due_at?: string | null;
+  sla_state?: string | null;
+  sla_time_remaining_minutes?: number | null;
   region: string;
   created_at: string;
   updated_at: string;
@@ -93,6 +99,13 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [manualLinkId, setManualLinkId] = useState('');
   const [showTransferModal, setShowTransferModal] = useState(false);
+  const [showEscalateModal, setShowEscalateModal] = useState(false);
+  const [slaState, setSlaState] = useState<{
+    state: string;
+    window_minutes: number;
+    time_remaining_minutes: number;
+    percent_consumed: number;
+  } | null>(null);
 
   const fetchTicketDetails = async () => {
     try {
@@ -128,10 +141,44 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
       if (suggestedRes.ok) {
         setSuggestedLinks(await suggestedRes.json());
       }
+
+      // Fetch SLA status
+      fetch(`/api/v1/sla/tickets/${ticketId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) setSlaState(data);
+        })
+        .catch(() => {});
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error loading ticket');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReturnEscalation = async () => {
+    try {
+      setActionLoading(true);
+      const res = await fetch(`/api/v1/tickets/${ticketId}/escalation/return`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ note: 'Returned to operations from manager queue.' }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to return ticket from escalation');
+      }
+      await fetchTicketDetails();
+      onTicketUpdated?.();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error returning ticket');
+    } finally {
+      setActionLoading(false);
     }
   };
 
@@ -319,6 +366,18 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
                 {statusOption === 'closed' && 'Close ticket'}
               </button>
             ))}
+
+            {ticket.status !== 'escalated' && ticket.status !== 'closed' && (
+              <button
+                onClick={() => setShowEscalateModal(true)}
+                disabled={actionLoading}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 shadow-sm transition hover:bg-rose-100 disabled:opacity-50"
+                data-testid="escalate-ticket-button"
+              >
+                <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />
+                <span>Escalate</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -332,9 +391,15 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
       {/* Ticket Main Card */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-lg font-bold text-blue-700">{ticket.ref}</span>
             <StatusBadge status={ticket.status} size="md" />
+            <SlaBadge
+              state={slaState?.state}
+              timeRemainingMinutes={slaState?.time_remaining_minutes}
+              percentConsumed={slaState?.percent_consumed}
+              showDetails
+            />
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-600">
               {ticket.priority} priority
             </span>
@@ -350,6 +415,33 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           <h2 className="text-xl font-bold text-slate-900">{ticket.title}</h2>
           <p className="mt-2 whitespace-pre-line text-sm text-slate-700">{ticket.description}</p>
         </div>
+
+        {/* Escalation Queue Alert Banner (OT14) */}
+        {ticket.status === 'escalated' && (
+          <div className="mt-4 p-4 bg-rose-50 border border-rose-200 rounded-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="text-sm font-bold text-rose-900">
+                  This ticket is escalated to the Senior Manager Queue
+                </p>
+                <p className="text-xs text-rose-700">
+                  Current Owner: <span className="font-semibold">{ticket.owner_name || 'Escalation Desk'}</span>
+                </p>
+              </div>
+            </div>
+            {['escalation_manager', 'lead', 'admin'].includes(userRole) && (
+              <button
+                onClick={handleReturnEscalation}
+                disabled={actionLoading}
+                className="px-3.5 py-1.5 bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 rounded-md text-xs font-bold shadow-sm transition"
+                data-testid="return-escalation-button"
+              >
+                Return to Operations
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Context Fields Card (OT01) */}
         <div className="mt-6 grid grid-cols-2 gap-4 rounded-lg border border-slate-100 bg-slate-50 p-4 sm:grid-cols-4">
@@ -607,6 +699,19 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           token={token}
           onClose={() => setShowTransferModal(false)}
           onTransferred={() => {
+            fetchTicketDetails();
+            onTicketUpdated?.();
+          }}
+        />
+      )}
+
+      {/* Escalate Ticket Dialog (OT14) */}
+      {showEscalateModal && (
+        <EscalateTicketDialog
+          ticketId={ticket.id}
+          token={token}
+          onClose={() => setShowEscalateModal(false)}
+          onEscalated={() => {
             fetchTicketDetails();
             onTicketUpdated?.();
           }}

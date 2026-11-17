@@ -6,6 +6,7 @@ import { ErrorBanner } from './foundation/ErrorBanner';
 import { TicketDetailView } from './tickets/TicketDetailView';
 import { TicketList } from './tickets/TicketList';
 import { QueuesView } from './queues/QueuesView';
+import { LeadDashboardView } from './dashboard/LeadDashboardView';
 import {
   CheckCircle2,
   Clock,
@@ -656,45 +657,13 @@ export const App: React.FC = () => {
   );
 
   const renderEscalationView = () => (
-    <div className="grid gap-6 md:grid-cols-2">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <Shield className="h-5 w-5 text-red-600" />
-          <h3 className="text-lg font-semibold text-slate-900">Escalation desk</h3>
-        </div>
-        <div className="space-y-3">
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3">
-            <p className="text-sm font-semibold text-red-700">OPS-341129</p>
-            <p className="mt-1 text-xs text-red-600">Supplier issue escalated to team manager with SLA breach alert.</p>
-          </div>
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-            <p className="text-sm font-semibold text-amber-800">OPS-341076</p>
-            <p className="mt-1 text-xs text-amber-700">At risk due to travel deadline within 90 minutes.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <Gauge className="h-5 w-5 text-emerald-600" />
-          <h3 className="text-lg font-semibold text-slate-900">Operational metrics</h3>
-        </div>
-        <div className="space-y-4">
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>Escalation coverage</span><span>91%</span></div>
-            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[91%] rounded-full bg-emerald-500" /></div>
-          </div>
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>At-risk tickets</span><span>17%</span></div>
-            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[17%] rounded-full bg-amber-500" /></div>
-          </div>
-          <div>
-            <div className="mb-1 flex items-center justify-between text-xs text-slate-500"><span>Breach rate</span><span>6%</span></div>
-            <div className="h-2 rounded-full bg-slate-200"><div className="h-2 w-[6%] rounded-full bg-red-500" /></div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <LeadDashboardView
+      token={token!}
+      onSelectTicket={(id) => {
+        setSelectedTicketId(id);
+        setActiveView('my-tickets');
+      }}
+    />
   );
 
   const renderInsightsView = () => (

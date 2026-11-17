@@ -58,6 +58,8 @@ class TicketRead(BaseModel):
     check_in_at: datetime | None
     lcd_at: datetime | None
     due_at: datetime | None
+    sla_state: str | None = None
+    sla_time_remaining_minutes: int | None = None
     created_at: datetime
     updated_at: datetime
     closed_at: datetime | None

@@ -13,7 +13,9 @@ import {
   Search,
   Filter,
   User,
+  ShieldAlert,
 } from 'lucide-react';
+import { SlaBadge } from '../sla/SlaBadge';
 
 interface QueuesResponse {
   triage: TicketData[];
@@ -21,6 +23,7 @@ interface QueuesResponse {
   by_region: TicketData[];
   by_intent: TicketData[];
   linked_cases: TicketData[];
+  escalation?: TicketData[];
 }
 
 interface QueuesViewProps {
@@ -36,7 +39,7 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
   onNewTicketClick,
 }) => {
   const [queues, setQueues] = useState<QueuesResponse | null>(null);
-  const [activeTab, setActiveTab] = useState<'triage' | 'my_queue' | 'by_region' | 'by_intent' | 'linked_cases'>('triage');
+  const [activeTab, setActiveTab] = useState<'triage' | 'my_queue' | 'by_region' | 'by_intent' | 'linked_cases' | 'escalation'>('triage');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -88,6 +91,7 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
     { key: 'by_region', label: 'By Region', icon: Globe, count: queues?.by_region?.length ?? 0 },
     { key: 'by_intent', label: 'By Intent', icon: Tag, count: queues?.by_intent?.length ?? 0 },
     { key: 'linked_cases', label: 'Linked Cases', icon: Link2, count: queues?.linked_cases?.length ?? 0 },
+    { key: 'escalation', label: 'Escalations', icon: ShieldAlert, count: queues?.escalation?.length ?? 0 },
   ] as const;
 
   return (
@@ -246,6 +250,12 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
                   <span className="text-xs font-medium capitalize text-slate-600">
                     {ticket.intent.replace(/_/g, ' ')}
                   </span>
+                  {ticket.sla_state && (
+                    <SlaBadge
+                      state={ticket.sla_state}
+                      timeRemainingMinutes={ticket.sla_time_remaining_minutes}
+                    />
+                  )}
                 </div>
                 <h4 className="text-sm font-semibold text-slate-900 group-hover:text-blue-900">
                   {ticket.title}

@@ -9,6 +9,12 @@ from opsdesk.backend.app.auth_access.dependencies import get_current_user
 from opsdesk.backend.app.conversations.schemas import TicketTransferRequest, TicketTransferResponse
 from opsdesk.backend.app.conversations.service import transfer_ticket_and_review
 from opsdesk.backend.app.core.config import settings
+from opsdesk.backend.app.sla.schemas import EscalateRequest, ReturnEscalationRequest
+from opsdesk.backend.app.sla.service import (
+    escalate_ticket_operation,
+    return_ticket_from_escalation,
+    update_ticket_sla,
+)
 from opsdesk.backend.app.core.database import get_db
 from opsdesk.backend.app.core.errors import ConflictError, ForbiddenError, NotFoundError
 from opsdesk.backend.app.core.models import (
@@ -217,6 +223,9 @@ def create_ticket(
     # Automatically evaluate routing if ticket has no explicit owner
     if not payload.owner_id:
         route_ticket(db, ticket, actor_id=user.id)
+
+    # Automatically initialize SLA state and due date (OT12)
+    update_ticket_sla(db, ticket)
 
     db.refresh(ticket)
     return _ticket_payload(ticket, db)
@@ -553,6 +562,60 @@ def transfer_ticket_endpoint(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return response
+
+
+@router.post("/{ticket_id}/escalate", response_model=TicketRead)
+def escalate_ticket_endpoint(
+    ticket_id: str,
+    payload: EscalateRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Escalates ticket to an Escalation Manager with reason code and operational note (OT14)."""
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may escalate tickets")
+
+    try:
+        updated_ticket, _ = escalate_ticket_operation(
+            db=db,
+            ticket=ticket,
+            reason_code=payload.reason_code,
+            note=payload.note,
+            manager_id=payload.manager_id,
+            actor=user,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _ticket_payload(updated_ticket, db)
+
+
+@router.post("/{ticket_id}/escalation/return", response_model=TicketRead)
+def return_escalation_endpoint(
+    ticket_id: str,
+    payload: ReturnEscalationRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Returns an escalated ticket from the manager queue back to operations (OT14)."""
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
+        raise NotFoundError("Ticket not found")
+    if user.role not in {"escalation_manager", "lead", "admin"}:
+        raise ForbiddenError("Only Escalation Managers and Leads may return tickets to operations")
+
+    try:
+        updated_ticket = return_ticket_from_escalation(
+            db=db,
+            ticket=ticket,
+            note=payload.note,
+            actor=user,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _ticket_payload(updated_ticket, db)
 
 
 @router.patch("/{ticket_id}/assign", response_model=TicketRead)
