@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -14,15 +15,19 @@ from opsdesk.backend.app.core.models import (
     Agency,
     AuditEvent,
     ConfigVersion,
+    Escalation,
     OutboxMessage,
     SideConversation,
     SideMessage,
     SideRecipient,
+    Theme,
     Ticket,
+    TicketTheme,
     TimelineEvent,
     TransferReview,
     User,
 )
+from opsdesk.backend.app.insights.service import auto_tag_ticket_themes, ensure_default_themes
 
 AGENCIES = [
     ("Northstar Travel", "North America", "United States", "gold"),
@@ -271,6 +276,122 @@ def seed(db: Session, password: str) -> None:
                 )
             )
 
+    # Ensure default themes (MVP-5)
+    ensure_default_themes(db)
+
+    # Journey D & E seeds: Travel-Aware SLA and Weekly Insights
+    now = datetime.now(timezone.utc)
+
+    # Journey D: At-risk near check-in ticket
+    if db.query(Ticket).filter(Ticket.ref == "OPS-100004").one_or_none() is None:
+        northstar_req = users_by_email.get("requester@northstar.example.test")
+        agent_ava = users_by_email.get("agent5@opsdesk.example.test")
+        agency_ns = agency_by_name.get("Northstar Travel")
+        if northstar_req and agency_ns:
+            d_at_risk = Ticket(
+                ref="OPS-100004",
+                agency_id=agency_ns.id,
+                requester_id=northstar_req.id,
+                tboh="TBOH-400192",
+                title="Guest arrival today: Voucher voucher not found in property PMS",
+                description="Guest is checking in today in 3 hours. Front desk says reservation cannot be located under TBOH-400192.",
+                priority="urgent",
+                intent="check_in_issue",
+                status="assigned",
+                owner_id=agent_ava.id if agent_ava else None,
+                queue="assigned",
+                region="North America",
+                check_in_at=now + timedelta(hours=3),
+                created_at=now - timedelta(hours=2),
+                due_at=now + timedelta(hours=1),
+            )
+            db.add(d_at_risk)
+            db.flush()
+
+    # Journey D: Escalated ticket in escalation queue
+    if db.query(Ticket).filter(Ticket.ref == "OPS-100005").one_or_none() is None:
+        saffron_req = users_by_email.get("requester@saffron.example.test")
+        em1 = users_by_email.get("em1@opsdesk.example.test")
+        agency_sf = agency_by_name.get("Saffron Routes")
+        if saffron_req and em1 and agency_sf:
+            d_escalated = Ticket(
+                ref="OPS-100005",
+                agency_id=agency_sf.id,
+                requester_id=saffron_req.id,
+                tboh="TBOH-500733",
+                title="VIP Booking escalation: Burj Al Arab suite unavailable",
+                description="Agency CEO called regarding VIP family arrival. Supplier unresponsive to standard ops inquiries.",
+                priority="urgent",
+                intent="check_in_issue",
+                status="escalated",
+                owner_id=em1.id,
+                queue="escalation",
+                region="Middle East",
+                check_in_at=now + timedelta(hours=4),
+                created_at=now - timedelta(hours=5),
+                due_at=now - timedelta(hours=1),
+            )
+            db.add(d_escalated)
+            db.flush()
+            db.add(
+                Escalation(
+                    ticket_id=d_escalated.id,
+                    manager_id=em1.id,
+                    reason_code="CHECKIN_IMMINENT",
+                    note="High-value agency escalation. Guest at airport, immediate hotel general manager contact required.",
+                )
+            )
+
+    # Journey E: Multi-agency, multi-week insights themes
+    journey_e_specs = [
+        ("OPS-100006", "Northstar Travel", "requester@northstar.example.test", "TBOH-600122",
+         "Delayed refund for cancelled flight booking", "Passenger cancelled within 24h, refund pending for 14 days.",
+         "high", "refund", now - timedelta(days=2)),
+        ("OPS-100007", "Saffron Routes", "requester@saffron.example.test", "TBOH-700145",
+         "Refund delayed after supplier bankruptcy", "Airline insolvency refund claim delayed past contractual SLA window.",
+         "normal", "refund", now - timedelta(days=9)),
+        ("OPS-100008", "Lotus Horizon", "requester@lotus.example.test", "TBOH-800293",
+         "Payment gateway failure on credit card capture", "Payment processor rejected 3DS verification, booking stuck in unpaid state.",
+         "urgent", "payment_failure", now - timedelta(days=1)),
+        ("OPS-100009", "Atlantic Getaways", "requester@atlantic.example.test", "TBOH-900331",
+         "Room inventory sync delay on wholesale feed", "Inventory availability sync lag causing double bookings at Lisbon Grand Hotel.",
+         "high", "inventory_sync", now - timedelta(days=10)),
+    ]
+
+    for ref, ag_name, req_email, tboh, title, desc, prio, intent, created_time in journey_e_specs:
+        if db.query(Ticket).filter(Ticket.ref == ref).one_or_none() is None:
+            agency_obj = agency_by_name.get(ag_name)
+            req_user = users_by_email.get(req_email)
+            if agency_obj and req_user:
+                t = Ticket(
+                    ref=ref,
+                    agency_id=agency_obj.id,
+                    requester_id=req_user.id,
+                    tboh=tboh,
+                    title=title,
+                    description=desc,
+                    priority=prio,
+                    intent=intent,
+                    status="open",
+                    queue="triage",
+                    region=agency_obj.region,
+                    created_at=created_time,
+                )
+                db.add(t)
+                db.flush()
+
+    # Set suggested bug links on themes
+    theme_refund = db.query(Theme).filter(Theme.name == "refund delay").one_or_none()
+    if theme_refund and not theme_refund.product_or_bug_link:
+        theme_refund.product_or_bug_link = "https://jira.example.test/browse/PAY-402"
+    theme_sync = db.query(Theme).filter(Theme.name == "inventory sync").one_or_none()
+    if theme_sync and not theme_sync.product_or_bug_link:
+        theme_sync.product_or_bug_link = "https://jira.example.test/browse/SYNC-881"
+
+    # Auto-tag all tickets in database with rule-based themes
+    for ticket in db.query(Ticket).all():
+        auto_tag_ticket_themes(db, ticket)
+
     if db.query(ConfigVersion).count() == 0:
         db.add(
             ConfigVersion(
@@ -303,7 +424,51 @@ def seed(db: Session, password: str) -> None:
     db.commit()
 
 
+def seed_bulk_tickets(db: Session, count: int = 3500) -> None:
+    """Generates N synthetic tickets in bulk for Journey E / OT17 load testing."""
+    agency = db.query(Agency).first()
+    requester = db.query(User).filter(User.role == "requester").first()
+    if not agency or not requester:
+        return
+
+    now = datetime.now(timezone.utc)
+    priorities = ["low", "normal", "high", "urgent"]
+    statuses = ["new", "triaged", "assigned", "in_progress", "resolved", "closed"]
+    intents = ["refund", "inventory_sync", "check_in_issue", "special_request"]
+
+    print(f"Generating {count:,} bulk synthetic tickets...")
+    batch_size = 2000
+    for batch_idx in range(0, count, batch_size):
+        current_batch = min(batch_size, count - batch_idx)
+        records = [
+            {
+                "ref": f"BULK-{batch_idx + i + 1:07d}",
+                "agency_id": agency.id,
+                "requester_id": requester.id,
+                "tboh": f"TBOH-{(100000 + ((batch_idx + i) % 800000))}",
+                "title": f"Bulk synthetic ticket #{batch_idx + i + 1}",
+                "description": "Synthetic high-volume stress testing payload for streaming CSV export evaluation.",
+                "priority": priorities[(batch_idx + i) % len(priorities)],
+                "status": statuses[(batch_idx + i) % len(statuses)],
+                "intent": intents[(batch_idx + i) % len(intents)],
+                "region": agency.region,
+                "queue": "triage",
+                "created_at": now - timedelta(hours=(batch_idx + i) % 720),
+                "updated_at": now,
+            }
+            for i in range(current_batch)
+        ]
+        db.bulk_insert_mappings(Ticket, records)
+        db.commit()
+    print(f"Successfully generated {count:,} bulk synthetic tickets.")
+
+
 def main() -> None:
+    import argparse
+    parser = argparse.ArgumentParser(description="OpsDesk Synthetic Seed Data Generator")
+    parser.add_argument("--bulk", type=int, default=0, help="Generate N bulk tickets for load testing (e.g. 3500)")
+    args, _ = parser.parse_known_args()
+
     password = os.environ.get("OPSDESK_DEMO_PASSWORD", "")
     if len(password.encode("utf-8")) < 12 or len(password.encode("utf-8")) > 72:
         raise SystemExit(
@@ -312,7 +477,9 @@ def main() -> None:
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as db:
         seed(db, password)
-    print("Synthetic Phase 1 seed data is ready.")
+        if args.bulk > 0:
+            seed_bulk_tickets(db, args.bulk)
+    print("Synthetic Phase 1-6 seed data is ready.")
     print("Demo user passwords are supplied only through OPSDESK_DEMO_PASSWORD.")
 
 

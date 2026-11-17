@@ -488,15 +488,15 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** urgency from the trip dates, visible risk, and a first-class escalation path.
 
 **Build**
-- [ ] **SLA engine** (Section 4.6): window from priority and check-in or LCD multiplier; due time; skipping regional holidays from `region_calendar`.
-- [ ] Scheduler recalculates state every minute: on track, at risk (75 percent), breached.
-- [ ] **Simulation clock** control so the demo can move time forward.
-- [ ] **At-risk and breached badges** on the queue rows, ticket detail and dashboard.
-- [ ] **Escalate action** with required reason; manager selection by region and workload; status Escalated, queue `escalation`, owner becomes the manager; timeline event.
-- [ ] **Escalation Queue** page for managers; actions: work, return to operations, resolve.
-- [ ] SLA tab in config (table values).
-- [ ] Lead dashboard v1: queue counts, SLA at risk and breached, escalations.
-- [ ] Seed: 2 or 3 at-risk or breached tickets; 1 or 2 escalated tickets.
+- [x] **SLA engine** (Section 4.6): window from priority and check-in or LCD multiplier; due time; skipping regional holidays from `region_calendar`.
+- [x] Scheduler recalculates state every minute: on track, at risk (75 percent), breached.
+- [x] **Simulation clock** control so the demo can move time forward.
+- [x] **At-risk and breached badges** on the queue rows, ticket detail and dashboard.
+- [x] **Escalate action** with required reason; manager selection by region and workload; status Escalated, queue `escalation`, owner becomes the manager; timeline event.
+- [x] **Escalation Queue** page for managers; actions: work, return to operations, resolve.
+- [x] SLA tab in config (table values).
+- [x] Lead dashboard v1: queue counts, SLA at risk and breached, escalations.
+- [x] Seed: 2 or 3 at-risk or breached tickets; 1 or 2 escalated tickets.
 
 **Deliverables:** move the clock, a ticket near check-in turns at risk, escalate it, the manager works it from the escalation queue (Journey D).
 
@@ -509,16 +509,16 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** turn conversations into insights and make ops data easy to extract.
 
 **Build: insights (MVP-5)**
-- [ ] Theme list and **rule-based tagging** at creation; agents can edit tags.
-- [ ] **Insights page:** top themes this week, comparison with last week, sample tickets, count of agencies affected.
-- [ ] **Suggested product or bug link** field per theme.
+- [x] Theme list and **rule-based tagging** at creation; agents can edit tags.
+- [x] **Insights page:** top themes this week, comparison with last week, sample tickets, count of agencies affected.
+- [x] **Suggested product or bug link** field per theme.
 
 **Build: data access (MVP-6)**
-- [ ] Confirm all data is stored in the database (no in-memory state) and survives restarts.
-- [ ] **Streaming CSV export** with filters, keyset paging, no row cap; test with the 50,000-row bulk set and compare the count.
-- [ ] **Reports page** with summary figures and an Export button that shows progress and the final row count.
-- [ ] **Archive job** and retention stance (Section 4.9); archived tickets searchable by TBOH.
-- [ ] Write `docs/scaling.md`: PostgreSQL, indexes, background export jobs, read replica, change events and webhooks for near-real-time sync.
+- [x] Confirm all data is stored in the database (no in-memory state) and survives restarts.
+- [x] **Streaming CSV export** with filters, keyset paging, no row cap; test with the 50,000-row bulk set and compare the count.
+- [x] **Reports page** with summary figures and an Export button that shows progress and the final row count.
+- [x] **Archive job** and retention stance (Section 4.9); archived tickets searchable by TBOH.
+- [x] Write `docs/scaling.md`: PostgreSQL, indexes, background export jobs, read replica, change events and webhooks for near-real-time sync.
 
 **Deliverables:** a lead opens Insights with themes and samples, then exports more than 3,000 rows (Journey E).
 

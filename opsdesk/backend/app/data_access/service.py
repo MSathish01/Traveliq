@@ -50,23 +50,30 @@ def _apply_export_filters(query, filters: Dict[str, Any], current_user: User):
     return query
 
 
-def get_export_count(db: Session, filters: Dict[str, Any], current_user: User) -> int:
+def get_export_count(
+    db: Session,
+    filters: Optional[Dict[str, Any]] = None,
+    current_user: Optional[User] = None,
+) -> int:
     """Returns the exact count matching the export filters."""
+    filters = filters or {}
     query = db.query(Ticket)
-    query = _apply_export_filters(query, filters, current_user)
+    if current_user:
+        query = _apply_export_filters(query, filters, current_user)
     return query.count()
 
 
 def stream_tickets_csv(
     db: Session,
-    filters: Dict[str, Any],
-    current_user: User,
+    filters: Optional[Dict[str, Any]] = None,
+    current_user: Optional[User] = None,
     chunk_size: int = 1000,
 ) -> Generator[str, None, None]:
     """
     Streams CSV rows in chunks using keyset paging on Ticket.id (OT17).
     Guarantees O(1) memory usage regardless of dataset size (supports 50,000+ rows).
     """
+    filters = filters or {}
     output = io.StringIO()
     writer = csv.writer(output)
 

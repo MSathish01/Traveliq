@@ -130,6 +130,7 @@ def test_ot06_routing_scorer_and_reasons(client):
         headers={"Authorization": f"Bearer {token}"},
     )
 
+    no_agent_region = f"NoAgent-{uuid.uuid4().hex[:6]}"
     t2_res = client.post(
         "/api/v1/tickets",
         json={
@@ -139,7 +140,7 @@ def test_ot06_routing_scorer_and_reasons(client):
             "description": "Missing hotel voucher.",
             "priority": "high",
             "intent": "voucher_confirmation",
-            "region": "Middle East",
+            "region": no_agent_region,
         },
         headers={"Authorization": f"Bearer {token}"},
     )
