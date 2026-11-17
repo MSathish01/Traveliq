@@ -531,14 +531,14 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** prove access control, safe behaviour and polish on every main screen.
 
 **Build**
-- [ ] Complete the **role matrix** (Section 4.10) on every endpoint and screen; hide actions a role cannot do and also refuse them on the server.
-- [ ] **Isolation tests:** requester cannot read, search, export or link to another agency's tickets.
-- [ ] Input validation everywhere; output escaping; restrictive CORS; login rate limit; no secrets in the repository.
-- [ ] **Empty, loading and error states** on all main screens; retry buttons; friendly messages.
-- [ ] Audit page, users and demo accounts page, config page shell, system pages.
-- [ ] Complete the lead dashboard.
-- [ ] Accessibility basics: status shown by text and icon, keyboard use, visible focus.
-- [ ] Demo accounts documented in the README (passwords from environment).
+- [x] Complete the **role matrix** (Section 4.10) on every endpoint and screen; hide actions a role cannot do and also refuse them on the server.
+- [x] **Isolation tests:** requester cannot read, search, export or link to another agency's tickets.
+- [x] Input validation everywhere; output escaping; restrictive CORS; login rate limit; no secrets in the repository.
+- [x] **Empty, loading and error states** on all main screens; retry buttons; friendly messages.
+- [x] Audit page, users and demo accounts page, config page shell, system pages.
+- [x] Complete the lead dashboard.
+- [x] Accessibility basics: status shown by text and icon, keyboard use, visible focus.
+- [x] Demo accounts documented in the README (passwords from environment).
 
 **Deliverables:** every role sees exactly what the PDF says; all main screens handle empty, slow and failing cases.
 

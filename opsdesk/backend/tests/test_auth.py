@@ -101,6 +101,7 @@ def test_login_rejects_bad_password(client):
 
     db = SessionLocal()
     try:
+        db.query(AuditEvent).filter(AuditEvent.actor_id == user.id).delete()
         db.query(User).filter(User.id == user.id).delete()
         db.commit()
     finally:

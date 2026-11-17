@@ -2,6 +2,15 @@ import os
 import sys
 from pathlib import Path
 import pytest
+import httpx
+
+# Compatibility patch for starlette 0.35.1 TestClient with httpx >= 0.28.0
+_orig_httpx_init = httpx.Client.__init__
+def _compat_httpx_init(self, *args, **kwargs):
+    kwargs.pop("app", None)
+    return _orig_httpx_init(self, *args, **kwargs)
+httpx.Client.__init__ = _compat_httpx_init
+
 from fastapi.testclient import TestClient
 
 # Ensure root workspace is on python sys.path

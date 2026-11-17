@@ -47,11 +47,31 @@ interface LeadDashboardViewProps {
   onSelectTicket?: (ticketId: string) => void;
 }
 
+interface DashboardSummary {
+  queue_counts: {
+    total_active: number;
+    triage: number;
+    assigned: number;
+    my_queue: number;
+    escalated: number;
+    resolved: number;
+    closed: number;
+  };
+  sla_health: {
+    on_track: number;
+    at_risk: number;
+    breached: number;
+  };
+  priority_breakdown: Record<string, number>;
+  regional_breakdown: Record<string, number>;
+}
+
 export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
   token,
   onSelectTicket,
 }) => {
   const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [slaTickets, setSlaTickets] = useState<SlaTicketSummary[]>([]);
   const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
   const [recalculating, setRecalculating] = useState(false);
@@ -61,23 +81,21 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
     try {
       setLoading(true);
       setError(null);
-      const [slaRes, escRes] = await Promise.all([
+      const [slaRes, escRes, sumRes] = await Promise.all([
         fetch('/api/v1/sla/tickets', {
           headers: { Authorization: `Bearer ${token}` },
         }),
         fetch('/api/v1/sla/escalations', {
           headers: { Authorization: `Bearer ${token}` },
         }),
+        fetch('/api/v1/dashboard/summary', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
       ]);
 
-      if (!slaRes.ok || !escRes.ok) {
-        throw new Error('Failed to fetch dashboard SLA or escalation metrics');
-      }
-
-      const slaData = await slaRes.json();
-      const escData = await escRes.json();
-      setSlaTickets(slaData);
-      setEscalations(escData);
+      if (slaRes.ok) setSlaTickets(await slaRes.json());
+      if (escRes.ok) setEscalations(await escRes.json());
+      if (sumRes.ok) setSummary(await sumRes.json());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching dashboard data');
     } finally {
@@ -148,6 +166,36 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Operational Queue Health Ribbon */}
+      {summary && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Active</span>
+            <span className="text-lg font-bold text-slate-800">{summary.queue_counts.total_active}</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Triage Queue</span>
+            <span className="text-lg font-bold text-amber-600">{summary.queue_counts.triage}</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Assigned</span>
+            <span className="text-lg font-bold text-blue-600">{summary.queue_counts.assigned}</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Escalated</span>
+            <span className="text-lg font-bold text-rose-600">{summary.queue_counts.escalated}</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Resolved</span>
+            <span className="text-lg font-bold text-emerald-600">{summary.queue_counts.resolved}</span>
+          </div>
+          <div className="bg-white p-2.5 rounded-lg border border-slate-200 shadow-xs">
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Closed</span>
+            <span className="text-lg font-bold text-slate-500">{summary.queue_counts.closed}</span>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">

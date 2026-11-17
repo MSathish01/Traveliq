@@ -7,9 +7,11 @@ import {
   Settings,
   Shield,
   LifeBuoy,
-  LogOut,
   Home,
   FileSpreadsheet,
+  Users,
+  ShieldCheck,
+  LogOut,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -38,7 +40,9 @@ export const AppShell: React.FC<AppShellProps> = ({
       { id: 'escalations', label: 'Escalation Desk', icon: AlertTriangle, roles: ['escalation_manager', 'lead', 'admin'] },
       { id: 'insights', label: 'Insights & Themes', icon: BarChart3, roles: ['lead', 'admin'] },
       { id: 'reports', label: 'Reports & Export', icon: FileSpreadsheet, roles: ['agent', 'lead', 'admin', 'requester'] },
-      { id: 'admin', label: 'Configuration', icon: Settings, roles: ['lead', 'admin'] },
+      { id: 'users', label: 'Users & Demo Personas', icon: Users, roles: ['lead', 'admin'] },
+      { id: 'config', label: 'System Configuration', icon: Settings, roles: ['lead', 'admin'] },
+      { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, roles: ['lead', 'admin'] },
     ],
     [],
   );

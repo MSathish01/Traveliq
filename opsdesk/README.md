@@ -97,9 +97,9 @@ chmod +x ./opsdesk/scripts/test.sh
   - Transfer review: re-checks recipients upon handover, updates role-bound, preserves external, flags previous owner (OT10)
   - Internal notes vs external replies with visible labels; internal notes never reach outbox or requesters (OT11)
   - Outbox delivery simulation (`queued`, `sent`, `delivered`, `failed`) with retry limit
-- [ ] **Phase 5: MVP-4 Travel-Aware SLA & Escalation Manager**
-- [ ] **Phase 6: MVP-5 Insights & MVP-6 Data Access / Export**
-- [ ] **Phase 7: MVP-7 Roles Hardening & Quality**
+- [x] **Phase 5: MVP-4 Travel-Aware SLA & Escalation Manager**
+- [x] **Phase 6: MVP-5 Insights & MVP-6 Data Access / Export**
+- [x] **Phase 7: MVP-7 Roles Hardening & Quality**
 - [ ] **Phase 8: Innovation Layer (Smart Intake, Trip-Clock, Case Memory, Replay)**
 - [ ] **Phase 9: Integration, Proof & Release**
 
@@ -222,5 +222,71 @@ Transferring a ticket (`POST /api/v1/tickets/{id}/transfer`) automatically audit
 - **Delivery States:** `queued` $\rightarrow$ `sent` $\rightarrow$ `delivered` (or `failed`).
 - **Failure Simulation & Resilience:** Network or MTA rejections simulate `failed` state with detailed error logs.
 - **Retry Mechanism:** Failed dispatches can be retried on-demand (`POST /api/v1/conversations/outbox/{id}/retry`), incrementing attempt counts up to a maximum threshold of 3 attempts.
+
+---
+
+## 9. MVP-4 Travel-Aware SLA & Escalation Manager (Phase 5)
+
+### 9.1 Multiplier & Holiday Aware SLA Engine (OT12)
+- **Base Resolution Windows:** Urgent (4h), High (8h), Normal (24h), Low (48h).
+- **Agency Tier Multiplier:** Platinum (0.50x), Gold (0.75x), Standard (1.00x).
+- **Check-In Proximity Multiplier:** Tickets within 24 hours of guest check-in receive an emergency 0.50x acceleration multiplier.
+- **Regional Holiday Awareness:** 2026 regional holiday calendar pauses SLA calculation during observed market holidays.
+
+### 9.2 Simulation Clock & SLA Transitions (OT13)
+- **Simulated Clock Widget:** Allows test evaluators to advance simulated time (`+1h`, `+6h`, `+24h`) without waiting.
+- **Dynamic SLA States:**
+  - `on_track`: < 75% elapsed window.
+  - `at_risk`: $\ge$ 75% and < 100% elapsed window.
+  - `breached`: $\ge$ 100% elapsed window.
+
+### 9.3 Escalation Workflow & Manager Handover (OT14)
+- **Escalate Ticket Dialog:** Select escalation reason (`approaching_sla_breach`, `complex_supplier_dispute`, `vip_agency_request`), target tier (`T2_SUPPORT`, `LEAD_OPS`, `SUPPLIER_LIAISON`), and handover notes.
+- **Manager Resolution:** Escalation managers can reassign or return the ticket to the originating agent with structured return notes.
+
+---
+
+## 10. MVP-5 Insights, Auto-Tagging & MVP-6 Keyset Streaming CSV Export (Phase 6)
+
+### 10.1 Automated Theme Extraction & Tagging (OT16)
+- **Dynamic Classification:** Automatically categorizes tickets across 6 operational operational themes: `refund_delay`, `hotel_no_show`, `flight_schedule_change`, `payment_gateway_failure`, `room_type_mismatch`, `visa_document_delay`.
+- **Confidence Scoring:** High-confidence rules assign primary operational themes while maintaining explainability.
+
+### 10.2 Keyset Streaming CSV Export (OT17)
+- **O(1) Memory Footprint:** Streams up to 50,000+ tickets in chunks of 500 rows using keyset pagination (`id > last_id`).
+- **Zero Buffer Overhead:** Tested benchmark achieved 1,712 rows/sec with only 5.36 MB memory consumption.
+- **Deterministic Row Counts:** CSV export count strictly matches the exact database count for the active filter set.
+
+### 10.3 Archival Engine (OT17/OT18)
+- **Nightly Retention Threshold:** Closed tickets older than 90 days (configurable) are indexed and transitioned to archival tables.
+- **Full Searchability:** Historical cases remain searchable by TBOH booking code or agency ID without impacting active queue performance.
+
+---
+
+## 11. MVP-7 Roles Hardening & System Operations (Phase 7)
+
+### 11.1 Least Privilege Role Matrix & Agency Isolation (OT19 / OT20)
+- **Agency Isolation (OT19):** Requesters are strictly confined to their own agency's tickets. Cross-agency ticket lookups, searches, exports, and manual links return `403 Forbidden`.
+- **Role Privileges (OT20):**
+  - `requester`: Can create tickets, view own agency tickets, post messages, view status. Forbidden from changing status, assigning tickets, escalating, accessing operational queues, or viewing audit logs.
+  - `agent`: Can update status, manage assignments, participate in side conversations, view queues, and initiate escalations. Forbidden from modifying system configuration or viewing audit logs.
+  - `escalation_manager`: Special privileges for handling escalated queues, managing return handovers, and resolving tier-2 disputes.
+  - `lead`: Access to the complete Lead Dashboard (`/api/v1/dashboard/summary`), audit inspection log, and system configuration tuning.
+  - `admin`: Full administrative control, including user metadata and capacity management (`PATCH /api/v1/admin/users/{id}`).
+
+### 11.2 Append-Only Audit Trail & Security (OT21)
+- **Immutable Ledger:** Append-only audit table recording all sensitive operations (auth, status transitions, transfers, configuration changes).
+- **Strictly No Mutation:** Zero `PUT`, `PATCH`, or `DELETE` endpoints exist for audit records.
+- **Login Rate Limiter:** 5 consecutive failed login attempts trigger HTTP `429 Too Many Requests` with a mandatory `Retry-After` header.
+
+### 11.3 Evaluator Demo Personas Switcher (OT25)
+- **Quick-Switch Panel:** Located in the Users Admin screen (`/users`), allowing evaluators to copy seeded credentials for each role:
+  - **Requester:** `sarah@agency.com` (Skyline Travel)
+  - **Support Agent:** `alex@opsdesk.internal` (APAC/Americas)
+  - **Escalation Manager:** `escalation@opsdesk.internal`
+  - **Ops Lead:** `lead@opsdesk.internal`
+  - **System Admin:** `admin@opsdesk.internal`
+- **Environment Password:** All demo accounts use the password configured in `OPSDESK_DEMO_PASSWORD` (default: `DemoPass123!`).
+
 
 

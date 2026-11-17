@@ -9,6 +9,10 @@ import { QueuesView } from './queues/QueuesView';
 import { LeadDashboardView } from './dashboard/LeadDashboardView';
 import { InsightsView } from './insights/InsightsView';
 import { ReportsView } from './reports/ReportsView';
+import { AuditView } from './admin/AuditView';
+import { ConfigView } from './admin/ConfigView';
+import { UsersAdminView } from './admin/UsersAdminView';
+import { ForbiddenView } from './system/SystemViews';
 import {
   CheckCircle2,
   Clock,
@@ -686,29 +690,26 @@ export const App: React.FC = () => {
     />
   );
 
-  const renderAdminView = () => (
-    <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 className="mb-4 text-lg font-semibold text-slate-900">Configuration & tuning</h3>
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-semibold text-slate-800">Routing weights</p>
-          <p className="mt-2 text-xs text-slate-600">Priority 34%, time proximity 26%, region fit 22%, availability 18%.</p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-semibold text-slate-800">SLA thresholds</p>
-          <p className="mt-2 text-xs text-slate-600">At-risk at 30 minutes before due point, breach at 10 minutes after trigger.</p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-semibold text-slate-800">Themes & tagging</p>
-          <p className="mt-2 text-xs text-slate-600">Auto-derived categorisation across refund, supplier, payment and inventory tickets.</p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-          <p className="text-sm font-semibold text-slate-800">Retention</p>
-          <p className="mt-2 text-xs text-slate-600">Closed ticket archive retained 90 days with export support beyond 3,000 rows.</p>
-        </div>
-      </div>
-    </div>
-  );
+  const renderConfigView = () => {
+    if (!['lead', 'admin'].includes(user!.role)) {
+      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may view or modify system configuration." />;
+    }
+    return <ConfigView token={token!} />;
+  };
+
+  const renderAuditView = () => {
+    if (!['lead', 'admin'].includes(user!.role)) {
+      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may access the append-only audit trail." />;
+    }
+    return <AuditView token={token!} />;
+  };
+
+  const renderUsersView = () => {
+    if (!['lead', 'admin'].includes(user!.role)) {
+      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may access the user and persona directory." />;
+    }
+    return <UsersAdminView token={token!} />;
+  };
 
   let content;
   switch (activeView) {
@@ -730,8 +731,15 @@ export const App: React.FC = () => {
     case 'reports':
       content = renderReportsView();
       break;
+    case 'config':
     case 'admin':
-      content = renderAdminView();
+      content = renderConfigView();
+      break;
+    case 'audit':
+      content = renderAuditView();
+      break;
+    case 'users':
+      content = renderUsersView();
       break;
     default:
       content = renderHomeView();

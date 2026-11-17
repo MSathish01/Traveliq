@@ -262,6 +262,8 @@ def update_ticket_status(
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if ticket is None:
         raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may update ticket status")
     _ensure_ticket_access(ticket, user)
 
     current_status = ticket.status
@@ -381,11 +383,14 @@ def manual_create_ticket_link(
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if ticket is None:
         raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may manually link tickets")
     _ensure_ticket_access(ticket, user)
 
     linked = db.query(Ticket).filter(Ticket.id == payload.linked_ticket_id).first()
     if linked is None:
         raise NotFoundError("Linked ticket not found")
+    _ensure_ticket_access(linked, user)
 
     # Avoid duplicate link
     existing = (
@@ -453,6 +458,8 @@ def unlink_ticket(
     ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
     if ticket is None:
         raise NotFoundError("Ticket not found")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only agents and managers may unlink tickets")
     _ensure_ticket_access(ticket, user)
 
     link = db.query(TicketLink).filter(TicketLink.id == link_id).first()
