@@ -16,6 +16,7 @@ class TicketCreate(BaseModel):
     lcd_at: datetime | None = None
     queue: str = "triage"
     owner_id: str | None = None
+    source: str = "web_form"
 
 
 class TicketStatusUpdate(BaseModel):
@@ -60,6 +61,17 @@ class TicketRead(BaseModel):
     due_at: datetime | None
     sla_state: str | None = None
     sla_time_remaining_minutes: int | None = None
+    urgency_score: int = 0
+    urgency_breakdown: dict = Field(default_factory=dict)
+    save_window_active: bool = False
+    save_window_breach_minutes: int | None = None
+    source: str = "web_form"
+    intake_status: str = "cleared"
+    intake_score: int = 0
+    intake_color: str = "green"
+    intake_reasons: list[str] = Field(default_factory=list)
+    ack_sent: bool = False
+    ack_skipped_reason: str | None = None
     themes: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime

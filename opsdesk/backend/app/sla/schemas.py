@@ -12,6 +12,9 @@ class SlaStatusRead(BaseModel):
     urgency_score: int
     percent_consumed: float
     time_remaining_minutes: Optional[int] = None
+    urgency_breakdown: Dict[str, Any] = Field(default_factory=dict)
+    save_window_active: bool = False
+    save_window_breach_minutes: Optional[int] = None
 
 
 class SimulationClockAdvance(BaseModel):

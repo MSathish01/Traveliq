@@ -11,8 +11,22 @@ import {
   Edit2,
   Check,
   X,
+  FilePlus,
+  Copy,
+  CheckCheck,
 } from 'lucide-react';
 import { LoadingSpinner } from '../foundation/LoadingSpinner';
+
+export interface BacklogDraft {
+  title: string;
+  theme: string;
+  affected_agencies_count: number;
+  ticket_count: number;
+  sample_tickets: SampleTicket[];
+  problem_statement: string;
+  suggested_fix: string;
+  drafted_at: string;
+}
 
 interface SampleTicket {
   id: string;
@@ -59,6 +73,53 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   const [editingThemeId, setEditingThemeId] = useState<string | null>(null);
   const [linkInput, setLinkInput] = useState('');
   const [savingLink, setSavingLink] = useState(false);
+
+  // Phase 8F: Insight-to-Backlog draft state
+  const [backlogDraft, setBacklogDraft] = useState<BacklogDraft | null>(null);
+  const [draftLoading, setDraftLoading] = useState(false);
+  const [copiedDraft, setCopiedDraft] = useState(false);
+
+  const handleDraftBacklog = async (themeIdOrName: string) => {
+    try {
+      setDraftLoading(true);
+      setError(null);
+      const res = await fetch(`/api/v1/insights/themes/${encodeURIComponent(themeIdOrName)}/backlog`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || 'Failed to draft backlog item');
+      }
+      const draft = await res.json();
+      setBacklogDraft(draft);
+      setCopiedDraft(false);
+    } catch (err: any) {
+      setError(err.message || 'Error drafting backlog item');
+    } finally {
+      setDraftLoading(false);
+    }
+  };
+
+  const copyDraftToClipboard = () => {
+    if (!backlogDraft) return;
+    const text = `Title: ${backlogDraft.title}
+Theme: ${backlogDraft.theme}
+Agencies Affected: ${backlogDraft.affected_agencies_count} | Tickets: ${backlogDraft.ticket_count}
+
+Problem Statement:
+${backlogDraft.problem_statement}
+
+Suggested Solution:
+${backlogDraft.suggested_fix}
+
+Sample Ticket References:
+${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}`).join('\n')}`;
+
+    navigator.clipboard.writeText(text);
+    setCopiedDraft(true);
+    setTimeout(() => setCopiedDraft(false), 3000);
+  };
 
   const fetchInsights = async () => {
     try {
@@ -305,6 +366,19 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
                       )}
                     </div>
 
+                    {/* Phase 8F: Draft Backlog Item Button */}
+                    <button
+                      type="button"
+                      onClick={() => handleDraftBacklog(theme.id)}
+                      disabled={draftLoading}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-[11px] font-semibold shadow-sm transition"
+                      title="Generate engineering bug / product backlog issue with real ticket evidence"
+                      data-testid={`draft-backlog-${theme.id}`}
+                    >
+                      <FilePlus className="h-3 w-3 text-indigo-600" />
+                      <span>Draft Backlog</span>
+                    </button>
+
                     {/* Expand Samples Toggle */}
                     {theme.sample_tickets && theme.sample_tickets.length > 0 && (
                       <button
@@ -360,6 +434,114 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Phase 8F: Backlog Item Draft Modal */}
+      {backlogDraft && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div className="flex items-center space-x-2">
+                <FilePlus className="w-5 h-5 text-indigo-600" />
+                <h3 className="text-lg font-bold text-slate-900">
+                  Insight-to-Backlog Issue Draft
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBacklogDraft(null)}
+                className="text-slate-400 hover:text-slate-600 text-lg"
+              >
+                &times;
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4 text-xs">
+              <div>
+                <label className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                  Generated Title
+                </label>
+                <div className="font-semibold text-slate-900 text-sm mt-0.5 p-2 bg-slate-50 rounded border border-slate-200">
+                  {backlogDraft.title}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
+                  <span className="text-slate-500 font-semibold">Theme:</span>
+                  <div className="font-bold capitalize text-slate-800 mt-0.5">{backlogDraft.theme}</div>
+                </div>
+                <div className="p-2.5 bg-slate-50 rounded border border-slate-200">
+                  <span className="text-slate-500 font-semibold">Operational Impact:</span>
+                  <div className="font-bold text-slate-800 mt-0.5">
+                    {backlogDraft.ticket_count} tickets across {backlogDraft.affected_agencies_count} agencies
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                  Problem Statement
+                </label>
+                <div className="p-3 bg-slate-50 rounded border border-slate-200 text-slate-700 leading-relaxed mt-0.5">
+                  {backlogDraft.problem_statement}
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                  Suggested Fix / Implementation
+                </label>
+                <div className="p-3 bg-indigo-50/60 rounded border border-indigo-100 text-indigo-950 leading-relaxed mt-0.5 font-medium">
+                  {backlogDraft.suggested_fix}
+                </div>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-500 uppercase tracking-wider text-[10px]">
+                  Sample Evidence Tickets ({backlogDraft.sample_tickets.length})
+                </label>
+                <div className="mt-1 space-y-1 max-h-32 overflow-y-auto">
+                  {backlogDraft.sample_tickets.map((t) => (
+                    <div key={t.id} className="flex items-center justify-between p-2 rounded bg-slate-50 border border-slate-100 text-[11px]">
+                      <div className="flex items-center space-x-2">
+                        <span className="font-mono font-bold text-blue-600">{t.ref}</span>
+                        <span className="font-mono text-slate-400">{t.tboh}</span>
+                        <span className="truncate max-w-xs">{t.title}</span>
+                      </div>
+                      <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-200 text-slate-700">
+                        {t.priority}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 pt-3 border-t border-slate-200 flex items-center justify-between">
+              <span className="text-[11px] text-slate-400">
+                Logged to audit trail as <code className="text-slate-600 font-mono">insights.backlog_drafted</code>
+              </span>
+              <div className="flex space-x-2">
+                <button
+                  type="button"
+                  onClick={copyDraftToClipboard}
+                  className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center space-x-1.5"
+                >
+                  {copiedDraft ? <CheckCheck className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedDraft ? 'Copied Issue!' : 'Copy Markdown / Jira'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBacklogDraft(null)}
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

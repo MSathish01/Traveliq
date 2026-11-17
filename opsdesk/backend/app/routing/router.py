@@ -82,6 +82,17 @@ def enrich_ticket_read(ticket: Ticket, db: Session) -> TicketRead:
         "due_at": ticket.due_at,
         "sla_state": sla_state_val,
         "sla_time_remaining_minutes": remaining_mins,
+        "urgency_score": ticket.urgency_score or (sla_rec.urgency_score if sla_rec else 0),
+        "urgency_breakdown": ticket.urgency_breakdown or {},
+        "save_window_active": ticket.save_window_active or False,
+        "save_window_breach_minutes": ticket.save_window_breach_minutes,
+        "source": ticket.source or "web_form",
+        "intake_status": ticket.intake_status or "cleared",
+        "intake_score": ticket.intake_score or 0,
+        "intake_color": ticket.intake_color or "green",
+        "intake_reasons": ticket.intake_reasons or [],
+        "ack_sent": ticket.ack_sent or False,
+        "ack_skipped_reason": ticket.ack_skipped_reason,
         "created_at": ticket.created_at,
         "updated_at": ticket.updated_at,
         "closed_at": ticket.closed_at,
@@ -187,21 +198,21 @@ def get_all_queues(
     5. linked_cases: tickets having at least one link
     All queues ordered by priority (urgent -> high -> normal -> low), then created_at ASC.
     """
-    base_query = db.query(Ticket).filter(Ticket.status != "closed")
+    base_query = db.query(Ticket).filter(Ticket.status != "closed", Ticket.intake_status != "held")
 
     # 1. Triage Queue (unassigned)
     triage_tickets = (
         base_query.filter(Ticket.owner_id.is_(None))
-        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        .order_by(PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 
     # 2. My Queue
     my_tickets = (
         base_query.filter(Ticket.owner_id == current_user.id)
-        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        .order_by(PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 
@@ -210,8 +221,8 @@ def get_all_queues(
     if region:
         region_query = region_query.filter(Ticket.region == region)
     region_tickets = (
-        region_query.order_by(Ticket.region.asc(), PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        region_query.order_by(Ticket.region.asc(), PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 
@@ -220,8 +231,8 @@ def get_all_queues(
     if intent:
         intent_query = intent_query.filter(Ticket.intent == intent)
     intent_tickets = (
-        intent_query.order_by(Ticket.intent.asc(), PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        intent_query.order_by(Ticket.intent.asc(), PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 
@@ -231,16 +242,16 @@ def get_all_queues(
     )
     linked_tickets = (
         base_query.filter(Ticket.id.in_(linked_ids_subquery))
-        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        .order_by(PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 
     # 6. Escalation Queue (Phase 5)
     escalation_tickets = (
         base_query.filter((Ticket.status == "escalated") | (Ticket.queue == "escalation"))
-        .order_by(PRIORITY_ORDER, Ticket.created_at.asc())
-        .limit(100)
+        .order_by(PRIORITY_ORDER, Ticket.urgency_score.desc(), Ticket.created_at.asc())
+        .limit(500)
         .all()
     )
 

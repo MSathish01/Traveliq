@@ -388,3 +388,77 @@ def get_transfer_reviews_endpoint(
         }
         for r in reviews
     ]
+
+
+@router.get("/{conversation_id}/recipients/check")
+def pre_send_recipients_check(
+    conversation_id: str,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """
+    Phase 8B: Pre-send validation check.
+    Warns agent if any recipient is inactive or was replaced/flagged during a previous transfer.
+    """
+    conv = db.query(SideConversation).filter(SideConversation.id == conversation_id).first()
+    if not conv:
+        raise NotFoundError("Side conversation not found.")
+    if user.role not in {"agent", "lead", "admin", "escalation_manager"}:
+        raise ForbiddenError("Only operational roles can perform recipient pre-send checks.")
+
+    recipients = (
+        db.query(SideRecipient)
+        .filter(SideRecipient.conversation_id == conversation_id)
+        .all()
+    )
+
+    # Check transfer reviews for this conversation or ticket
+    transfer_reviews = (
+        db.query(TransferReview)
+        .filter(
+            (TransferReview.conversation_id == conversation_id)
+            | (TransferReview.ticket_id == conv.ticket_id)
+        )
+        .all()
+    )
+
+    flagged_transfer_values = set()
+    for tr in transfer_reviews:
+        after_data = tr.after or {}
+        for r_item in after_data.get("recipients", []):
+            note = str(r_item.get("note", "")).lower()
+            if "flagged" in note or "previous" in note or "transferred" in note:
+                flagged_transfer_values.add(str(r_item.get("value", "")).lower())
+                flagged_transfer_values.add(str(r_item.get("id", "")))
+        for note in after_data.get("notes", []):
+            note_str = str(note).lower()
+            if "flagged" in note_str or "previous" in note_str:
+                for r in recipients:
+                    if r.value.lower() in note_str:
+                        flagged_transfer_values.add(r.value.lower())
+
+    warnings = []
+    for r in recipients:
+        if not r.active:
+            warnings.append({
+                "recipient_id": r.id,
+                "value": r.value,
+                "kind": r.kind,
+                "type": "inactive_recipient",
+                "message": f"Recipient '{r.value}' is currently marked inactive.",
+            })
+        elif r.value.lower() in flagged_transfer_values or str(r.id) in flagged_transfer_values:
+            warnings.append({
+                "recipient_id": r.id,
+                "value": r.value,
+                "kind": r.kind,
+                "type": "flagged_previous_owner",
+                "message": f"Recipient '{r.value}' was flagged as previous owner during ticket transfer.",
+            })
+
+    return {
+        "conversation_id": conversation_id,
+        "has_warnings": len(warnings) > 0,
+        "warnings": warnings,
+        "safe_to_send": True,  # Non-blocking advisory warning
+    }

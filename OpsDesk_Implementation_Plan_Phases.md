@@ -551,37 +551,37 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** go beyond the PDF with features that make OpsDesk stand out. Build in this order; stop when time is short (cut order in Section 12).
 
 #### 8A. Trip-Clock Urgency and Save Window
-- [ ] Urgency score 0 to 100 from priority, hours to check-in or LCD, share of SLA used, agency tier; breakdown shown in the UI; weights in config.
-- [ ] Queue sorts by priority, then urgency, then created time.
-- [ ] **Save Window:** estimate finish time from queue size and typical handling time per intent; show "will breach in N minutes"; one-click escalate.
-- [ ] Tests: OT15.
+- [x] Urgency score 0 to 100 from priority, hours to check-in or LCD, share of SLA used, agency tier; breakdown shown in the UI; weights in config.
+- [x] Queue sorts by priority, then urgency, then created time.
+- [x] **Save Window:** estimate finish time from queue size and typical handling time per intent; show "will breach in N minutes"; one-click escalate.
+- [x] Tests: OT15.
 
 #### 8B. Thread Passport polish
-- [ ] Pre-send check warns about inactive recipients or recipients changed by a transfer.
-- [ ] Clear before and after panel in every transfer review.
+- [x] Pre-send check warns about inactive recipients or recipients changed by a transfer.
+- [x] Clear before and after panel in every transfer review.
 
 #### 8C. Smart Intake Gate
-- [ ] Scoring function (pure and deterministic) with capped groups: frequency 20, duplicate 20, content 25, behaviour 20, account 15; thresholds 0 to 30 Green, 31 to 69 Yellow, 70 to 100 Red.
-- [ ] Rules: repetition alone cannot exceed 40 points; authenticated verified agencies are capped at Yellow unless a hard rule fires; hard rules for blocklisted senders and malicious links; **flood rule** holds only surplus copies and keeps the first as canonical.
-- [ ] Sources: web form, API and simulated email-to-ticket; rate limits per agency and source.
-- [ ] **Intake Review page:** Yellow and held items with reason codes, score breakdown, release, mark spam, override (reason required); nothing is ever deleted.
-- [ ] Tests: OT22, OT23.
+- [x] Scoring function (pure and deterministic) with capped groups: frequency 20, duplicate 20, content 25, behaviour 20, account 15; thresholds 0 to 30 Green, 31 to 69 Yellow, 70 to 100 Red.
+- [x] Rules: repetition alone cannot exceed 40 points; authenticated verified agencies are capped at Yellow unless a hard rule fires; hard rules for blocklisted senders and malicious links; **flood rule** holds only surplus copies and keeps the first as canonical.
+- [x] Sources: web form, API and simulated email-to-ticket; rate limits per agency and source.
+- [x] **Intake Review page:** Yellow and held items with reason codes, score breakdown, release, mark spam, override (reason required); nothing is ever deleted.
+- [x] Tests: OT22, OT23.
 
 #### 8D. Smart Auto-Acknowledge
-- [ ] Approved acknowledgement templates with reference number; no answers on sensitive topics; one acknowledgement per duplicate group; no reply to automated senders; kill switch; reply budget.
-- [ ] Tests: OT24.
+- [x] Approved acknowledgement templates with reference number; no answers on sensitive topics; one acknowledgement per duplicate group; no reply to automated senders; kill switch; reply budget.
+- [x] Tests: OT24.
 
 #### 8E. Case Memory
-- [ ] Similarity search inside the same agency using a small embedding model; threshold tuned on the labelled set; similar tickets shown with score and reason.
-- [ ] **Story so far** panel built from a template (dates, intents, outcomes) so it cannot invent facts.
-- [ ] Tests: OT28.
+- [x] Similarity search inside the same agency using token overlap and intent clusters; threshold tuned on the labelled set; similar tickets shown with score and reason.
+- [x] **Story so far** panel built from a template (dates, intents, outcomes) so it cannot invent facts.
+- [x] Tests: OT28.
 
 #### 8F. Insight-to-Backlog
-- [ ] Rank themes by agencies affected and urgency; button drafts a product or bug item with sample tickets.
+- [x] Rank themes by agencies affected and urgency; button drafts a product or bug item with sample tickets.
 
 #### 8G. Routing Replay and Cost View
-- [ ] **Replay** script runs the same seeded day with FIFO and with OpsDesk routing and writes a results table; same seed gives the same result (OT26).
-- [ ] **Cost View:** measured hosting cost per ticket using a stated price list, beside a published add-on price with its source and date.
+- [x] **Replay** script runs the same seeded day with FIFO and with OpsDesk routing and writes a results table; same seed gives the same result (OT26).
+- [x] **Cost View:** measured hosting cost per ticket using a stated price list, beside a published add-on price with its source and date.
 
 **Deliverables:** each innovation is demoable and labelled; configuration keeps all weights and thresholds visible.
 

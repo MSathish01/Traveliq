@@ -17,6 +17,8 @@ import { SideConversationsCard } from '../conversations/SideConversationsCard';
 import { TransferTicketDialog } from '../conversations/TransferTicketDialog';
 import { SlaBadge } from '../sla/SlaBadge';
 import { EscalateTicketDialog } from '../sla/EscalateTicketDialog';
+import { TripClockUrgencyCard } from './TripClockUrgencyCard';
+import { CaseMemoryCard } from './CaseMemoryCard';
 
 export interface TicketData {
   id: string;
@@ -40,6 +42,21 @@ export interface TicketData {
   sla_time_remaining_minutes?: number | null;
   themes?: string[];
   region: string;
+  urgency_score?: number;
+  urgency_breakdown?: {
+    priority_pts?: number;
+    trip_clock_pts?: number;
+    sla_share_pts?: number;
+    agency_tier_pts?: number;
+    hours_to_checkin?: number | null;
+    hours_to_lcd?: number | null;
+  };
+  save_window_active?: boolean;
+  save_window_breach_minutes?: number | null;
+  intake_status?: string;
+  intake_score?: number;
+  intake_color?: string;
+  intake_reasons?: string[];
   created_at: string;
   updated_at: string;
   closed_at: string | null;
@@ -625,8 +642,17 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           </div>
         </div>
 
-        {/* Right Column: Linked Cases & Suggested Links (OT03 & OT04) */}
+        {/* Right Column: Urgency (OT15), Linked Cases & Case Memory (OT28) */}
         <div className="space-y-6">
+          {/* Trip-Clock Urgency Card (Phase 8A & OT15) */}
+          <TripClockUrgencyCard
+            urgencyScore={ticket.urgency_score}
+            urgencyBreakdown={ticket.urgency_breakdown}
+            saveWindowActive={ticket.save_window_active}
+            saveWindowBreachMinutes={ticket.save_window_breach_minutes}
+            onEscalateClick={() => setShowEscalateModal(true)}
+          />
+
           {/* Linked Cases Panel */}
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
@@ -797,6 +823,16 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Case Memory & Story So Far (OT28) */}
+          <CaseMemoryCard
+            ticketId={ticket.id}
+            token={token}
+            onSelectTicket={(targetId) => {
+              // Can select or navigate to matched ticket
+              window.location.hash = `#ticket-${targetId}`;
+            }}
+          />
         </div>
       </div>
       {/* Transfer Ticket Dialog (OT10) */}

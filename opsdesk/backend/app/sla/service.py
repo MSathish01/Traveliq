@@ -1,11 +1,12 @@
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from opsdesk.backend.app.core.models import (
+    Agency,
     AuditEvent,
     Escalation,
     RegionCalendar,
@@ -160,8 +161,176 @@ def compute_sla_state(
     return state, percent
 
 
+TYPICAL_HANDLING_MINUTES: Dict[str, int] = {
+    "refund": 20,
+    "cancellation": 15,
+    "amendment": 15,
+    "voucher_confirmation": 10,
+    "payment_issue": 20,
+    "inventory_sync": 15,
+    "supplier_issue": 25,
+    "check_in_issue": 10,
+    "special_request": 10,
+    "other": 15,
+}
+
+
+def compute_trip_clock_urgency(
+    db: Session,
+    ticket: Ticket,
+    percent_sla_consumed: float,
+    now: Optional[datetime] = None,
+) -> Tuple[int, Dict[str, Any]]:
+    """
+    Computes Urgency score (0 to 100) and breakdown based on:
+    1. Priority (max 35 pts): urgent=35, high=25, normal=15, low=5
+    2. Proximity to check-in or LCD (max 35 pts):
+       - <= 12 hours: 35
+       - <= 24 hours: 25
+       - <= 48 hours: 15
+       - > 48 hours: 5
+       - Neither date: 5
+    3. Share of SLA used (max 20 pts):
+       - >= 75%: 20
+       - >= 50%: 10
+       - < 50%: 0
+    4. Agency Tier (max 10 pts):
+       - platinum: 10
+       - gold: 5
+       - standard: 0
+    Capped at 100.
+    """
+    current_time = now or get_current_time()
+
+    # 1. Priority points
+    priority_map = {"urgent": 35, "high": 25, "normal": 15, "low": 5}
+    priority_pts = priority_map.get(ticket.priority, 15)
+
+    # 2. Trip-clock proximity points
+    trip_clock_pts = 5
+    hours_to_checkin: Optional[float] = None
+    hours_to_lcd: Optional[float] = None
+
+    if ticket.check_in_at:
+        hours_to_checkin = round((ticket.check_in_at - current_time).total_seconds() / 3600.0, 1)
+    if ticket.lcd_at:
+        hours_to_lcd = round((ticket.lcd_at - current_time).total_seconds() / 3600.0, 1)
+
+    effective_hours: Optional[float] = None
+    if hours_to_checkin is not None and hours_to_lcd is not None:
+        effective_hours = min(hours_to_checkin, hours_to_lcd)
+    elif hours_to_checkin is not None:
+        effective_hours = hours_to_checkin
+    elif hours_to_lcd is not None:
+        effective_hours = hours_to_lcd
+
+    if effective_hours is not None:
+        if effective_hours <= 12.0:
+            trip_clock_pts = 35
+        elif effective_hours <= 24.0:
+            trip_clock_pts = 25
+        elif effective_hours <= 48.0:
+            trip_clock_pts = 15
+        else:
+            trip_clock_pts = 5
+
+    # 3. Share of SLA used points
+    if percent_sla_consumed >= 75.0:
+        sla_share_pts = 20
+    elif percent_sla_consumed >= 50.0:
+        sla_share_pts = 10
+    else:
+        sla_share_pts = 0
+
+    # 4. Agency tier points
+    agency_tier_pts = 0
+    if ticket.agency_id:
+        agency = db.query(Agency).filter(Agency.id == ticket.agency_id).first()
+        if agency:
+            tier_lower = (agency.tier or "").lower()
+            if "platinum" in tier_lower:
+                agency_tier_pts = 10
+            elif "gold" in tier_lower:
+                agency_tier_pts = 5
+
+    total = min(100, max(0, priority_pts + trip_clock_pts + sla_share_pts + agency_tier_pts))
+
+    breakdown = {
+        "priority_pts": priority_pts,
+        "trip_clock_pts": trip_clock_pts,
+        "sla_share_pts": sla_share_pts,
+        "agency_tier_pts": agency_tier_pts,
+        "total": total,
+        "hours_to_checkin": hours_to_checkin,
+        "hours_to_lcd": hours_to_lcd,
+        "sla_elapsed_percent": percent_sla_consumed,
+    }
+    return total, breakdown
+
+
+def compute_save_window(
+    db: Session,
+    ticket: Ticket,
+    due_at: datetime,
+    now: Optional[datetime] = None,
+) -> Tuple[bool, Optional[int], str]:
+    """
+    Evaluates whether ticket is inside the Save Window:
+    Estimates handling time from queue backlog ahead of this ticket.
+    If estimated completion time exceeds due_at or remaining window <= backlog handling time:
+    returns (is_active, minutes_to_breach, warning_message).
+    """
+    current_time = now or get_current_time()
+
+    if ticket.status in {"closed", "resolved"}:
+        return False, None, "Ticket resolved"
+
+    # Estimate backlog handling time
+    own_handling_time = TYPICAL_HANDLING_MINUTES.get(ticket.intent, 15)
+
+    if ticket.owner_id:
+        # Check tickets ahead of this ticket in agent's active queue
+        agent_tickets = (
+            db.query(Ticket)
+            .filter(
+                Ticket.owner_id == ticket.owner_id,
+                Ticket.status.in_(["new", "open", "pending", "escalated"]),
+                Ticket.id != ticket.id,
+            )
+            .all()
+        )
+        backlog_minutes = sum(
+            TYPICAL_HANDLING_MINUTES.get(t.intent, 15) for t in agent_tickets
+        ) + own_handling_time
+    else:
+        # Triage backlog approximation: average 2 preceding triage tickets
+        triage_ahead = (
+            db.query(Ticket)
+            .filter(
+                Ticket.owner_id.is_(None),
+                Ticket.status.in_(["new", "open", "pending", "escalated"]),
+                Ticket.created_at < ticket.created_at,
+            )
+            .count()
+        )
+        backlog_minutes = (min(triage_ahead, 5) * 15) + own_handling_time
+
+    estimated_finish = current_time + timedelta(minutes=backlog_minutes)
+    remaining_window_minutes = int((due_at - current_time).total_seconds() / 60)
+
+    if estimated_finish > due_at or remaining_window_minutes <= backlog_minutes:
+        breach_mins = max(0, remaining_window_minutes)
+        msg = (
+            f"Save Window Alert: Backlog handling estimate ({backlog_minutes}m) "
+            f"exceeds available SLA time ({remaining_window_minutes}m). Will breach in {breach_mins}m."
+        )
+        return True, breach_mins, msg
+
+    return False, None, "Within safe handling window"
+
+
 def update_ticket_sla(db: Session, ticket: Ticket) -> SlaState:
-    """Computes, persists and updates SLA state for a single ticket."""
+    """Computes, persists and updates SLA state, Trip-Clock urgency, and Save Window for a single ticket."""
     now = get_current_time()
     start_at = ticket.created_at or now
 
@@ -171,6 +340,16 @@ def update_ticket_sla(db: Session, ticket: Ticket) -> SlaState:
     # Sync due_at onto ticket model
     ticket.due_at = due_at
 
+    # Phase 8A: Compute trip-clock urgency score & breakdown
+    urgency, breakdown = compute_trip_clock_urgency(db, ticket, percent, now)
+    ticket.urgency_score = urgency
+    ticket.urgency_breakdown = breakdown
+
+    # Phase 8A: Compute Save Window estimate
+    save_active, breach_mins, _ = compute_save_window(db, ticket, due_at, now)
+    ticket.save_window_active = save_active
+    ticket.save_window_breach_minutes = breach_mins
+
     sla_record = db.query(SlaState).filter(SlaState.ticket_id == ticket.id).first()
     if sla_record is None:
         sla_record = SlaState(
@@ -179,7 +358,7 @@ def update_ticket_sla(db: Session, ticket: Ticket) -> SlaState:
             start_at=start_at,
             due_at=due_at,
             state=state,
-            urgency_score=int(percent),
+            urgency_score=urgency,
             updated_at=now,
         )
         db.add(sla_record)
@@ -187,7 +366,7 @@ def update_ticket_sla(db: Session, ticket: Ticket) -> SlaState:
         sla_record.window_minutes = window_minutes
         sla_record.due_at = due_at
         sla_record.state = state
-        sla_record.urgency_score = int(percent)
+        sla_record.urgency_score = urgency
         sla_record.updated_at = now
 
     db.commit()

@@ -12,6 +12,7 @@ import { ReportsView } from './reports/ReportsView';
 import { AuditView } from './admin/AuditView';
 import { ConfigView } from './admin/ConfigView';
 import { UsersAdminView } from './admin/UsersAdminView';
+import { IntakeReviewView } from './intake/IntakeReviewView';
 import { ForbiddenView } from './system/SystemViews';
 import {
   CheckCircle2,
@@ -659,6 +660,16 @@ export const App: React.FC = () => {
     />
   );
 
+  const renderIntakeView = () => (
+    <IntakeReviewView
+      token={token!}
+      onSelectTicket={(id) => {
+        setSelectedTicketId(id);
+        setActiveView('my-tickets');
+      }}
+    />
+  );
+
   const renderEscalationView = () => (
     <LeadDashboardView
       token={token!}
@@ -721,6 +732,9 @@ export const App: React.FC = () => {
       break;
     case 'queues':
       content = renderQueuesView();
+      break;
+    case 'intake':
+      content = renderIntakeView();
       break;
     case 'escalations':
       content = renderEscalationView();

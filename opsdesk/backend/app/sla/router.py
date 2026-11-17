@@ -118,6 +118,9 @@ def get_ticket_sla_status(
         urgency_score=sla.urgency_score,
         percent_consumed=percent,
         time_remaining_minutes=rem_minutes,
+        urgency_breakdown=ticket.urgency_breakdown or {},
+        save_window_active=ticket.save_window_active or False,
+        save_window_breach_minutes=ticket.save_window_breach_minutes,
     )
 
 

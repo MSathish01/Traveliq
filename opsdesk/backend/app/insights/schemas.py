@@ -43,3 +43,14 @@ class InsightsSummaryResponse(BaseModel):
     total_tickets_last_week: int
     window_start: str
     window_end: str
+
+
+class BacklogDraftResponse(BaseModel):
+    title: str
+    theme: str
+    affected_agencies_count: int
+    ticket_count: int
+    sample_tickets: List[SampleTicket]
+    problem_statement: str
+    suggested_fix: str
+    drafted_at: str

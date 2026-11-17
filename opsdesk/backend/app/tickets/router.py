@@ -179,6 +179,20 @@ def create_ticket(
             intent = "other"
             intent_source = "manual"
 
+    # Phase 8C: Smart Intake Gate evaluation
+    from opsdesk.backend.app.intake.service import evaluate_smart_intake, process_auto_acknowledge
+    intake_score, intake_color, intake_reasons, _ = evaluate_smart_intake(
+        db=db,
+        title=payload.title.strip(),
+        description=payload.description.strip(),
+        tboh=payload.tboh.strip(),
+        agency_id=agency_id,
+        requester_id=requester_id,
+        source=payload.source,
+    )
+    intake_status = "held" if intake_color == "red" else ("flagged" if intake_color == "yellow" else "cleared")
+    initial_queue = "intake_held" if intake_color == "red" else (payload.queue or "triage")
+
     ticket = Ticket(
         ref=_generate_ref(),
         agency_id=agency_id,
@@ -192,10 +206,15 @@ def create_ticket(
         region=payload.region or (agency.region if agency else "unknown"),
         status="new",
         owner_id=payload.owner_id,
-        queue=payload.queue or "triage",
+        queue=initial_queue,
         check_in_at=payload.check_in_at,
         lcd_at=payload.lcd_at,
         due_at=payload.check_in_at if payload.check_in_at else payload.lcd_at,
+        source=payload.source,
+        intake_status=intake_status,
+        intake_score=intake_score,
+        intake_color=intake_color,
+        intake_reasons=intake_reasons,
     )
     db.add(ticket)
     db.commit()
@@ -206,9 +225,9 @@ def create_ticket(
         db,
         ticket.id,
         "ticket.created",
-        f"Ticket {ticket.ref} created with priority '{ticket.priority}' and intent '{ticket.intent}' ({ticket.intent_source})",
+        f"Ticket {ticket.ref} created with priority '{ticket.priority}', intent '{ticket.intent}' ({ticket.intent_source}), intake: {intake_color.upper()} ({intake_score}/100)",
         actor_id=user.id,
-        metadata={"title": ticket.title, "priority": ticket.priority, "intent": ticket.intent},
+        metadata={"title": ticket.title, "priority": ticket.priority, "intent": ticket.intent, "intake_color": intake_color},
     )
     db.add(
         AuditEvent(
@@ -216,7 +235,7 @@ def create_ticket(
             action="ticket.create",
             object_type="ticket",
             object_id=ticket.id,
-            metadata_json={"ref": ticket.ref, "tboh": ticket.tboh},
+            metadata_json={"ref": ticket.ref, "tboh": ticket.tboh, "intake_color": intake_color},
         )
     )
     db.commit()
@@ -224,16 +243,20 @@ def create_ticket(
     # Automatically evaluate L1 and L2 linking rules
     evaluate_and_create_links(db, ticket)
 
-    # Automatically evaluate routing if ticket has no explicit owner
-    if not payload.owner_id:
+    # Automatically evaluate routing if ticket is cleared and has no explicit owner
+    if intake_color != "red" and not payload.owner_id:
         route_ticket(db, ticket, actor_id=user.id)
 
-    # Automatically initialize SLA state and due date (OT12)
+    # Automatically initialize SLA state, urgency score and due date (OT12 / Phase 8A)
     update_ticket_sla(db, ticket)
 
     # Automatically tag themes based on rules (OT16)
     from opsdesk.backend.app.insights.service import auto_tag_ticket_themes
     auto_tag_ticket_themes(db, ticket)
+
+    # Phase 8D: Smart Auto-Acknowledge if cleared/flagged
+    if intake_color != "red":
+        process_auto_acknowledge(db, ticket)
 
     db.refresh(ticket)
     return _ticket_payload(ticket, db)

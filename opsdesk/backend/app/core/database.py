@@ -31,6 +31,17 @@ if settings.DATABASE_URL.startswith("sqlite"):
                 "intent_source": "VARCHAR(20) DEFAULT 'manual'",
                 "region": "VARCHAR(80) DEFAULT 'unknown'",
                 "due_at": "DATETIME",
+                "urgency_score": "INTEGER DEFAULT 0",
+                "urgency_breakdown": "JSON DEFAULT '{}'",
+                "save_window_active": "BOOLEAN DEFAULT 0",
+                "save_window_breach_minutes": "INTEGER",
+                "source": "VARCHAR(20) DEFAULT 'web_form'",
+                "intake_status": "VARCHAR(20) DEFAULT 'cleared'",
+                "intake_score": "INTEGER DEFAULT 0",
+                "intake_color": "VARCHAR(10) DEFAULT 'green'",
+                "intake_reasons": "JSON DEFAULT '[]'",
+                "ack_sent": "BOOLEAN DEFAULT 0",
+                "ack_skipped_reason": "VARCHAR(100)",
             }.items():
                 if column_name not in existing:
                     with engine.begin() as connection:

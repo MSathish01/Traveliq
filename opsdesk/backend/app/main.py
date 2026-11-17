@@ -27,6 +27,7 @@ from opsdesk.backend.app.intent.router import intent_router
 from opsdesk.backend.app.audit.router import router as audit_router
 from opsdesk.backend.app.admin_config.router import router as admin_config_router
 from opsdesk.backend.app.dashboard.router import router as dashboard_router
+from opsdesk.backend.app.intake.router import router as intake_router
 from opsdesk.backend.app.core.seed import seed_demo_data
 from opsdesk.backend.app.auth_access.dependencies import get_current_user
 from opsdesk.backend.app.core.models import User
@@ -67,6 +68,7 @@ app.include_router(intent_router, prefix=settings.API_V1_STR, tags=["Intent Clas
 app.include_router(audit_router, prefix=settings.API_V1_STR, tags=["Audit Log"])
 app.include_router(admin_config_router, prefix=settings.API_V1_STR, tags=["Configuration"])
 app.include_router(dashboard_router, prefix=settings.API_V1_STR, tags=["Dashboard"])
+app.include_router(intake_router, prefix=settings.API_V1_STR, tags=["Smart Intake Gate"])
 
 # CORS
 app.add_middleware(

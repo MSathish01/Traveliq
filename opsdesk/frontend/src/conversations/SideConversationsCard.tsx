@@ -6,6 +6,7 @@ import {
   Plus,
   RefreshCw,
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   User,
@@ -100,6 +101,33 @@ export const SideConversationsCard: React.FC<SideConversationsCardProps> = ({
 
   // Outbox retry state
   const [retryingId, setRetryingId] = useState<string | null>(null);
+
+  // Pre-send recipient check warnings (Phase 8B)
+  const [recipientWarnings, setRecipientWarnings] = useState<{
+    has_warnings: boolean;
+    warnings: Array<{ recipient_id: string; value: string; kind: string; type: string; message: string }>;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!activeConvId) {
+      setRecipientWarnings(null);
+      return;
+    }
+    const checkRecipients = async () => {
+      try {
+        const res = await fetch(`/api/v1/conversations/${activeConvId}/recipients/check`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setRecipientWarnings(data);
+        }
+      } catch {
+        // Non-blocking
+      }
+    };
+    checkRecipients();
+  }, [activeConvId, token]);
 
   const fetchConversations = async () => {
     try {
@@ -590,6 +618,23 @@ export const SideConversationsCard: React.FC<SideConversationsCardProps> = ({
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {/* Pre-Send Recipient Warning Banner (Phase 8B) */}
+              {recipientWarnings?.has_warnings && (
+                <div className="mx-3 mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                  <div className="flex items-center space-x-1 font-bold text-amber-800 uppercase tracking-wider text-[11px] mb-1">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Pre-Send Recipient Warnings (Phase 8B)</span>
+                  </div>
+                  <ul className="list-disc list-inside space-y-0.5 text-amber-800 text-[11px]">
+                    {recipientWarnings.warnings.map((w, idx) => (
+                      <li key={idx}>
+                        <span className="font-semibold">{w.value}</span>: {w.message}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
 
