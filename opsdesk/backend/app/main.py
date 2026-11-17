@@ -23,6 +23,7 @@ from opsdesk.backend.app.conversations.router import router as conversations_rou
 from opsdesk.backend.app.sla.router import router as sla_router
 from opsdesk.backend.app.insights.router import router as insights_router
 from opsdesk.backend.app.data_access.router import router as data_router
+from opsdesk.backend.app.intent.router import intent_router
 from opsdesk.backend.app.core.seed import seed_demo_data
 from opsdesk.backend.app.auth_access.dependencies import get_current_user
 from opsdesk.backend.app.core.models import User
@@ -58,6 +59,7 @@ app.include_router(conversations_router, prefix=settings.API_V1_STR, tags=["Conv
 app.include_router(sla_router, prefix=settings.API_V1_STR, tags=["SLA"])
 app.include_router(insights_router, prefix=settings.API_V1_STR, tags=["Insights"])
 app.include_router(data_router, prefix=settings.API_V1_STR, tags=["Data Access"])
+app.include_router(intent_router, prefix=settings.API_V1_STR, tags=["Intent Classification"])
 
 # CORS
 app.add_middleware(

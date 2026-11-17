@@ -69,9 +69,15 @@ class TicketLinkRead(BaseModel):
     linked_ticket_id: str
     rule: str
     strength: str
-    similarity: float | None
-    created_by: str | None
+    similarity: float | None = None
+    created_by: str | None = None
     created_at: datetime
+    linked_ref: str | None = None
+    linked_title: str | None = None
+    linked_tboh: str | None = None
+    linked_status: str | None = None
+    linked_priority: str | None = None
+    linked_intent: str | None = None
 
 
 class TimelineEventRead(BaseModel):
