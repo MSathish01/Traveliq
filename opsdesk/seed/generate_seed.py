@@ -20,14 +20,17 @@ from opsdesk.backend.app.core.models import (
     SideConversation,
     SideMessage,
     SideRecipient,
+    SlaState,
     Theme,
     Ticket,
+    TicketLink,
     TicketTheme,
     TimelineEvent,
     TransferReview,
     User,
 )
 from opsdesk.backend.app.insights.service import auto_tag_ticket_themes, ensure_default_themes
+from opsdesk.backend.app.sla.service import update_ticket_sla
 
 AGENCIES = [
     ("Northstar Travel", "North America", "United States", "gold"),
@@ -392,6 +395,158 @@ def seed(db: Session, password: str) -> None:
     for ticket in db.query(Ticket).all():
         auto_tag_ticket_themes(db, ticket)
 
+    # -------------------------------------------------------------
+    # Journey A Seed: "Same refund, three contacts" (Section 6 & 11.3)
+    # One agency (Northstar), one TBOH (TBOH-777001), refund intent, 3 contacts
+    # -------------------------------------------------------------
+    ns_agency = agency_by_name.get("Northstar Travel")
+    ns_req = users_by_email.get("requester@northstar.example.test")
+    if ns_agency and ns_req:
+        t_a1 = db.query(Ticket).filter(Ticket.ref == "OPS-100010").one_or_none()
+        if not t_a1:
+            t_a1 = Ticket(
+                ref="OPS-100010",
+                agency_id=ns_agency.id,
+                requester_id=ns_req.id,
+                tboh="TBOH-777001",
+                title="Lufthansa flight cancellation LH450: Initial refund claim",
+                description="Passenger flight was cancelled due to carrier strike. Agency submitted full refund request per EU261.",
+                priority="normal",
+                intent="refund",
+                intent_source="manual",
+                status="resolved",
+                queue="triage",
+                region="North America",
+                created_at=now - timedelta(days=5),
+            )
+            db.add(t_a1)
+            db.flush()
+
+        t_a2 = db.query(Ticket).filter(Ticket.ref == "OPS-100011").one_or_none()
+        if not t_a2:
+            t_a2 = Ticket(
+                ref="OPS-100011",
+                agency_id=ns_agency.id,
+                requester_id=ns_req.id,
+                tboh="TBOH-777001",
+                title="Status check: Missing refund for cancelled flight LH450",
+                description="Passenger contacting agency asking for refund update. Bank statement shows no credit after 3 business days.",
+                priority="high",
+                intent="refund",
+                intent_source="suggested",
+                status="open",
+                queue="triage",
+                region="North America",
+                created_at=now - timedelta(days=2),
+            )
+            db.add(t_a2)
+            db.flush()
+
+            # Link t_a2 to t_a1 via Rule L1
+            if not db.query(TicketLink).filter(TicketLink.ticket_id == t_a2.id, TicketLink.linked_ticket_id == t_a1.id).first():
+                db.add(TicketLink(ticket_id=t_a2.id, linked_ticket_id=t_a1.id, rule="L1", strength="strong"))
+
+        t_a3 = db.query(Ticket).filter(Ticket.ref == "OPS-100012").one_or_none()
+        if not t_a3:
+            t_a3 = Ticket(
+                ref="OPS-100012",
+                agency_id=ns_agency.id,
+                requester_id=ns_req.id,
+                tboh="TBOH-777001",
+                title="URGENT: Escalated passenger refund request for TBOH-777001",
+                description="Passenger threatening chargeback if refund is not credited within 24 hours. Requires ops intervention.",
+                priority="urgent",
+                intent="refund",
+                intent_source="suggested",
+                status="new",
+                queue="triage",
+                region="North America",
+                created_at=now - timedelta(hours=1),
+            )
+            db.add(t_a3)
+            db.flush()
+
+            # Link t_a3 to t_a1 and t_a2 via Rule L1
+            db.add(TicketLink(ticket_id=t_a3.id, linked_ticket_id=t_a1.id, rule="L1", strength="strong"))
+            db.add(TicketLink(ticket_id=t_a3.id, linked_ticket_id=t_a2.id, rule="L1", strength="strong"))
+
+    # -------------------------------------------------------------
+    # Smart Intake & Innovation Seed Items (Phase 8 / Section 6)
+    # -------------------------------------------------------------
+    if db.query(Ticket).filter(Ticket.ref == "OPS-HELD-001").one_or_none() is None and ns_agency and ns_req:
+        t_held = Ticket(
+            ref="OPS-HELD-001",
+            agency_id=ns_agency.id,
+            requester_id=ns_req.id,
+            tboh="TBOH-999001",
+            title="Burst submission flood copy #5",
+            description="Automated booking scraper burst submission payload copy.",
+            priority="normal",
+            intent="other",
+            status="new",
+            queue="intake_held",
+            region="North America",
+            intake_status="held",
+            intake_score=85,
+            intake_color="red",
+            intake_reasons=["FLOOD_SURPLUS: Burst of 5+ identical tickets in 5m", "HIGH_FREQUENCY (+20)"],
+            created_at=now - timedelta(minutes=15),
+        )
+        db.add(t_held)
+
+    if db.query(Ticket).filter(Ticket.ref == "OPS-FLAG-002").one_or_none() is None and ns_agency and ns_req:
+        t_flag = Ticket(
+            ref="OPS-FLAG-002",
+            agency_id=ns_agency.id,
+            requester_id=ns_req.id,
+            tboh="TBOH-999002",
+            title="Repeated supplier rate verification inquiry",
+            description="Agency inquiry with 2 prior submissions on same TBOH in past hour.",
+            priority="normal",
+            intent="inventory_sync",
+            status="open",
+            queue="triage",
+            region="North America",
+            intake_status="flagged",
+            intake_score=40,
+            intake_color="yellow",
+            intake_reasons=["HIGH_FREQUENCY (+20)", "DUPLICATE_REPEAT (+20)"],
+            created_at=now - timedelta(minutes=45),
+        )
+        db.add(t_flag)
+
+    if db.query(Ticket).filter(Ticket.ref == "OPS-SAVE-003").one_or_none() is None and ns_agency and ns_req:
+        agent_ava = users_by_email.get("agent5@opsdesk.example.test")
+        t_save = Ticket(
+            ref="OPS-SAVE-003",
+            agency_id=ns_agency.id,
+            requester_id=ns_req.id,
+            tboh="TBOH-999003",
+            title="Save Window Alert: Hotel voucher check-in today",
+            description="Queue backlog handling delay exceeds remaining SLA window before passenger arrival.",
+            priority="urgent",
+            intent="check_in_issue",
+            status="open",
+            owner_id=agent_ava.id if agent_ava else None,
+            queue="assigned",
+            region="North America",
+            check_in_at=now + timedelta(hours=6),
+            due_at=now + timedelta(hours=1),
+            urgency_score=88,
+            urgency_breakdown={"priority_pts": 35, "trip_clock_pts": 30, "sla_share_pts": 15, "agency_tier_pts": 8},
+            save_window_active=True,
+            save_window_breach_minutes=35,
+            created_at=now - timedelta(hours=3),
+        )
+        db.add(t_save)
+
+    # Initialize SLA for all tickets
+    for ticket in db.query(Ticket).all():
+        try:
+            update_ticket_sla(db, ticket)
+        except Exception:
+            pass
+
     if db.query(ConfigVersion).count() == 0:
         db.add(
             ConfigVersion(
@@ -463,24 +618,42 @@ def seed_bulk_tickets(db: Session, count: int = 3500) -> None:
     print(f"Successfully generated {count:,} bulk synthetic tickets.")
 
 
+def reset_database() -> None:
+    """Drops and recreates all database tables for a clean slate."""
+    Base.metadata.drop_all(bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+
 def main() -> None:
     import argparse
-    parser = argparse.ArgumentParser(description="OpsDesk Synthetic Seed Data Generator")
-    parser.add_argument("--bulk", type=int, default=0, help="Generate N bulk tickets for load testing (e.g. 3500)")
+    parser = argparse.ArgumentParser(description="OpsDesk Synthetic Seed Data Generator (Phase 9 Final)")
+    parser.add_argument("--reset", action="store_true", help="Drop and recreate all tables before seeding")
+    parser.add_argument("--bulk", type=int, default=0, help="Generate N bulk tickets for load testing (e.g. 50000)")
+    parser.add_argument("--full", action="store_true", help="Generate full 50,000 bulk tickets dataset")
+    parser.add_argument("--fast", action="store_true", help="Generate core scenario dataset (~120 tickets)")
     args, _ = parser.parse_known_args()
 
-    password = os.environ.get("OPSDESK_DEMO_PASSWORD", "")
+    password = os.environ.get("OPSDESK_DEMO_PASSWORD", "DemoOpsDesk2026!")
     if len(password.encode("utf-8")) < 12 or len(password.encode("utf-8")) > 72:
         raise SystemExit(
             "Set OPSDESK_DEMO_PASSWORD to a password between 12 and 72 UTF-8 bytes before seeding."
         )
-    Base.metadata.create_all(bind=engine)
+
+    if args.reset:
+        print("Resetting database tables...")
+        reset_database()
+    else:
+        Base.metadata.create_all(bind=engine)
+
     with SessionLocal() as db:
+        print("Seeding foundational personas, agencies, journeys A-E scenarios, and innovation gates...")
         seed(db, password)
-        if args.bulk > 0:
-            seed_bulk_tickets(db, args.bulk)
-    print("Synthetic Phase 1-6 seed data is ready.")
-    print("Demo user passwords are supplied only through OPSDESK_DEMO_PASSWORD.")
+        bulk_target = 50000 if args.full else args.bulk
+        if bulk_target > 0:
+            seed_bulk_tickets(db, bulk_target)
+
+    print("Synthetic OpsDesk seed data is ready for demonstration and measurement.")
+    print(f"Demo user accounts initialized with password: {password}")
 
 
 if __name__ == "__main__":

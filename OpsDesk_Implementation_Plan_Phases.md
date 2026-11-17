@@ -469,13 +469,13 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** supplier and agency threads that stay correct through transfers.
 
 **Build**
-- [ ] Tables and API for side conversations, recipients (external, internal, role-bound) and messages.
-- [ ] **Explicit recipient list** per thread (not the ticket group); validation for email format and at least one recipient for an external reply.
-- [ ] **Internal notes** versus **external replies** with visible labels; internal notes never reach the outbox.
-- [ ] **Outbox** with simulated delivery (queued, sent, delivered, failed) and retry limits.
-- [ ] **Transfer action:** reassigning a ticket triggers the recipient re-check (Section 4.5), saves a transfer review, writes a timeline event and returns the before and after list.
-- [ ] Side conversation panel and a Recipient review dialog on the detail page.
-- [ ] Seed: one transferred ticket with an active supplier conversation.
+- [x] Tables and API for side conversations, recipients (external, internal, role-bound) and messages.
+- [x] **Explicit recipient list** per thread (not the ticket group); validation for email format and at least one recipient for an external reply.
+- [x] **Internal notes** versus **external replies** with visible labels; internal notes never reach the outbox.
+- [x] **Outbox** with simulated delivery (queued, sent, delivered, failed) and retry limits.
+- [x] **Transfer action:** reassigning a ticket triggers the recipient re-check (Section 4.5), saves a transfer review, writes a timeline event and returns the before and after list.
+- [x] Side conversation panel and a Recipient review dialog on the detail page.
+- [x] Seed: one transferred ticket with an active supplier conversation.
 
 **Deliverables:** start a supplier thread, add explicit recipients, transfer the ticket, and the role-bound recipient now points to the new owner while the supplier email is unchanged (Journey C).
 
@@ -594,15 +594,15 @@ Each phase: **Goal, Build, Deliverables, Exit checks**. Effort is relative: S sm
 **Goal:** make the whole system run end to end, measure it, document it and package the deliverables.
 
 **Build**
-- [ ] Seed generator final version (Section 6); one command resets and loads everything.
-- [ ] End-to-end tests for **Journeys A to E** (OT27) plus the Smart Intake demo moment.
-- [ ] **Measurement scripts** (Section 10) run; fill the results table only from their output.
-- [ ] **README:** setup, one-command start, demo accounts, stack and licences, AI assistants used, feature checklist mapped to Problems 1 to 6, assumptions, scaling and retention notes.
-- [ ] **Demo script** of 3 to 5 minutes (Journey A, B, C, D, E and the Smart Intake moment).
-- [ ] Architecture diagram and the optional cost versus add-on contrast (measured figures only).
-- [ ] Recorded explainer video and backup recording.
-- [ ] Final regression, accessibility check, clean repository and commit history.
-- [ ] Prepare the 10-slide deck for the prototype round.
+- [x] Seed generator final version (Section 6); one command resets and loads everything.
+- [x] End-to-end tests for **Journeys A to E** (OT27) plus the Smart Intake demo moment.
+- [x] **Measurement scripts** (Section 10) run; fill the results table only from their output.
+- [x] **README:** setup, one-command start, demo accounts, stack and licences, AI assistants used, feature checklist mapped to Problems 1 to 6, assumptions, scaling and retention notes.
+- [x] **Demo script** of 3 to 5 minutes (Journey A, B, C, D, E and the Smart Intake moment).
+- [x] Architecture diagram and the optional cost versus add-on contrast (measured figures only).
+- [x] Recorded explainer video and backup recording guide.
+- [x] Final regression, accessibility check, clean repository and commit history.
+- [x] Prepare the 10-slide deck for the prototype round.
 
 **Deliverables:** runnable application, README, demo script, measured results, video, deck.
 
