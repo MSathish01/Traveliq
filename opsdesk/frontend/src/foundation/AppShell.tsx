@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Compass,
   Inbox,
@@ -12,6 +12,8 @@ import {
   Users,
   ShieldCheck,
   LogOut,
+  Menu,
+  X,
 } from 'lucide-react';
 
 interface AppShellProps {
@@ -31,6 +33,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   onViewChange,
   onLogout,
 }) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   const navItems = useMemo(
     () => [
       { id: 'home', label: 'Home', icon: Home, roles: ['requester', 'agent', 'lead', 'admin', 'escalation_manager'] },
@@ -51,17 +55,42 @@ export const AppShell: React.FC<AppShellProps> = ({
   const visibleNavItems = navItems.filter((item) => item.roles.includes(activeRole));
 
   return (
-    <div className="flex h-screen bg-[#F7F9FC] text-[#172033]">
-      <aside className="w-64 bg-[#111827] text-slate-300 flex flex-col justify-between border-r border-slate-800/80">
-        <div>
-          <div className="flex items-center space-x-3 px-6 py-5 border-b border-slate-800">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-              <Compass className="w-5 h-5 text-white" />
+    <div className="flex h-screen bg-[#F7F9FC] text-[#172033] overflow-hidden">
+      {/* Mobile Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs md:hidden transition-opacity"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar (Responsive Slide-Over on Mobile, Persistent on Desktop) */}
+      <aside
+        className={[
+          'fixed inset-y-0 left-0 z-50 w-72 bg-[#111827] text-slate-300 flex flex-col justify-between border-r border-slate-800/80 transition-transform duration-200 ease-in-out md:static md:w-64 md:translate-x-0 shrink-0',
+          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0',
+        ].join(' ')}
+      >
+        <div className="overflow-y-auto">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
+                <Compass className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-base font-bold text-white tracking-wide">OpsDesk</h1>
+                <p className="text-[11px] text-slate-400">Travel Ops & SLA Engine</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-base font-bold text-white tracking-wide">OpsDesk</h1>
-              <p className="text-[11px] text-slate-400">Travel Ops & SLA Engine</p>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              aria-label="Close navigation menu"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           <nav className="px-3 py-4 space-y-1" aria-label="Sidebar navigation">
@@ -71,10 +100,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <button
                   key={id}
                   type="button"
-                  onClick={() => onViewChange(id)}
+                  onClick={() => {
+                    onViewChange(id);
+                    setMobileMenuOpen(false);
+                  }}
                   aria-current={isActive ? 'page' : undefined}
                   className={[
-                    'flex w-full items-center rounded-lg px-3 py-2 text-xs font-medium transition-all group',
+                    'flex w-full items-center rounded-lg px-3 py-2.5 text-xs font-medium transition-all group cursor-pointer',
                     isActive
                       ? 'bg-blue-600/15 text-blue-400 font-semibold border-l-2 border-blue-500 pl-2.5'
                       : 'text-slate-400 hover:text-white hover:bg-white/5',
@@ -119,18 +151,30 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 bg-white border-b border-slate-200/80 px-8 flex items-center justify-between shadow-2xs">
-          <div className="flex items-center space-x-3">
-            <span className="text-xs font-medium text-slate-500">Active Workspace:</span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/70 capitalize">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Top Header */}
+        <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 md:px-8 flex items-center justify-between shadow-2xs shrink-0">
+          <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-2 -ml-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+              aria-label="Open navigation menu"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <span className="hidden sm:inline text-xs font-medium text-slate-500 shrink-0">Active Workspace:</span>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/70 capitalize truncate">
               {activeRole.replace(/_/g, ' ')}
             </span>
           </div>
-          <div className="flex items-center space-x-4">
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
+          <div className="flex items-center space-x-2.5 sm:space-x-4 shrink-0">
+            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
               Operational Online
+            </span>
+            <span className="sm:hidden flex items-center" title="Operational Online">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100" />
             </span>
             <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-xs text-slate-700">
               {userName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'OP'}
@@ -138,7 +182,8 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 md:p-8 bg-[#F7F9FC]">
+        {/* Main Content Area */}
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
           <div className="mx-auto max-w-7xl space-y-6">{children}</div>
         </main>
       </div>

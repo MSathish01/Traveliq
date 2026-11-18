@@ -260,16 +260,16 @@ export const App: React.FC = () => {
 
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-8">
-        <section className="w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/40">
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 px-3 sm:px-4 py-6 sm:py-8">
+        <section className="w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-8 shadow-xl shadow-slate-200/40">
           {/* Header */}
-          <div className="mb-6 flex items-start gap-3.5 border-b border-slate-100 pb-5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-blue-400 shadow-sm">
-              <ShieldCheck className="h-6 w-6" />
+          <div className="mb-6 flex items-start gap-3 sm:gap-3.5 border-b border-slate-100 pb-5">
+            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-blue-400 shadow-sm">
+              <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-slate-900">OpsDesk sign in</h1>
+                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">OpsDesk sign in</h1>
                 <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200/60 uppercase tracking-wider">
                   Enterprise
                 </span>
@@ -299,22 +299,22 @@ export const App: React.FC = () => {
                     type="button"
                     disabled={loginLoading}
                     onClick={() => handleQuickSelect(acc)}
-                    className="group flex w-full items-center justify-between p-3 text-left transition hover:bg-slate-50/80 disabled:opacity-50 cursor-pointer"
+                    className="group flex w-full items-center justify-between p-2.5 sm:p-3 text-left transition hover:bg-slate-50/80 disabled:opacity-50 cursor-pointer"
                     title={`Sign in as ${acc.name} (${acc.role})`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${acc.iconBg}`}>
                         <IconComponent className={`h-4 w-4 ${acc.iconColor}`} />
                       </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-semibold text-slate-900">{acc.role}</span>
-                          <span className="text-[11px] text-slate-500 font-normal">({acc.name})</span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
+                          <span className="text-xs font-semibold text-slate-900 truncate">{acc.role}</span>
+                          <span className="text-[11px] text-slate-500 font-normal truncate">({acc.name})</span>
                         </div>
-                        <div className="font-mono text-[11px] text-slate-400">{acc.email}</div>
+                        <div className="font-mono text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[140px] sm:max-w-none">{acc.email}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                       <span className="hidden sm:inline-block rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200/80">
                         {acc.badge}
                       </span>
@@ -418,12 +418,12 @@ export const App: React.FC = () => {
               Signed in as <span className="font-semibold text-white capitalize">{user.role.replace(/_/g, ' ')}</span>. Live queue triage, SLA trip-clock urgency, and multi-agency case graph active.
             </p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
             <a
               href="http://127.0.0.1:8000/docs"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition"
+              className="flex items-center justify-center w-full sm:w-auto rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition"
             >
               OpenAPI Documentation
               <ArrowRight className="ml-1.5 h-3.5 w-3.5 text-blue-300" />

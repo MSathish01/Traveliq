@@ -459,7 +459,7 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
       )}
 
       {/* Ticket Main Card */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-lg font-bold text-blue-700">{ticket.ref}</span>

@@ -118,14 +118,14 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
         </div>
 
         {/* 5 Queue Tabs (OT08) */}
-        <div className="flex flex-wrap border-b border-slate-200 gap-2">
+        <div className="flex overflow-x-auto border-b border-slate-200 gap-1.5 sm:gap-2 pb-0.5">
           {tabLabels.map(({ key, label, icon: Icon, count }) => {
             const isActive = activeTab === key;
             return (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
-                className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-xs font-semibold transition ${
                   isActive
                     ? 'border-blue-600 text-blue-700'
                     : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
@@ -228,8 +228,8 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
               onClick={() => onSelectTicket(ticket.id)}
               className="group flex cursor-pointer flex-col gap-3 p-4 transition hover:bg-blue-50/50 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span className="font-mono text-sm font-bold text-blue-700 group-hover:underline">
                     {ticket.ref}
                   </span>
@@ -263,14 +263,14 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
                 <p className="line-clamp-1 text-xs text-slate-500">{ticket.description}</p>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-slate-500 sm:text-right">
+              <div className="flex items-center justify-between sm:justify-end gap-4 text-xs text-slate-500 sm:text-right pt-2 sm:pt-0 border-t border-slate-100 sm:border-0 shrink-0">
                 <div>
-                  <div className="flex items-center justify-end gap-1 font-mono text-[11px] text-slate-700">
+                  <div className="flex items-center sm:justify-end gap-1 font-mono text-[11px] text-slate-700">
                     <span>{ticket.tboh}</span>
                     <span className="text-slate-400">•</span>
                     <span>{ticket.region}</span>
                   </div>
-                  <div className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+                  <div className="mt-0.5 flex items-center sm:justify-end gap-1.5 text-[11px] text-slate-500">
                     <User className="h-3 w-3 text-slate-400" />
                     <span>{(ticket as any).owner_name || 'Unassigned'}</span>
                   </div>
