@@ -54,46 +54,56 @@ const TOKEN_KEY = 'opsdesk_access_token';
 
 const DEMO_ACCOUNTS = [
   {
-    role: 'Frontline Agent',
+    role: 'agent',
+    displayRole: 'Frontline Agent',
     name: 'Sarah Connor',
     email: 'agent1@opsdesk.example.test',
     badge: 'Tier-1 Queue',
+    defaultView: 'queues',
     icon: User,
     iconColor: 'text-blue-600',
     iconBg: 'bg-blue-50 border-blue-200/80',
   },
   {
-    role: 'Emergency Specialist',
+    role: 'escalation_manager',
+    displayRole: 'Emergency Specialist',
     name: 'Carlos Ruiz',
     email: 'em1@opsdesk.example.test',
     badge: 'Disruptions (<24h)',
+    defaultView: 'escalations',
     icon: AlertTriangle,
     iconColor: 'text-amber-600',
     iconBg: 'bg-amber-50 border-amber-200/80',
   },
   {
-    role: 'Team Lead',
+    role: 'lead',
+    displayRole: 'Team Lead',
     name: 'Elena Rostova',
     email: 'lead@opsdesk.example.test',
     badge: 'Supervisor & Save Window',
+    defaultView: 'insights',
     icon: Crown,
     iconColor: 'text-indigo-600',
     iconBg: 'bg-indigo-50 border-indigo-200/80',
   },
   {
-    role: 'Operations Admin',
+    role: 'admin',
+    displayRole: 'Operations Admin',
     name: 'Dev Admin',
     email: 'admin@opsdesk.example.test',
     badge: 'System Admin & Config',
+    defaultView: 'config',
     icon: Settings,
     iconColor: 'text-slate-700',
     iconBg: 'bg-slate-100 border-slate-200',
   },
   {
-    role: 'Agency Requester',
+    role: 'requester',
+    displayRole: 'Agency Requester',
     name: 'John Requester',
     email: 'requester@northstar.example.test',
     badge: 'Agency Self-Service',
+    defaultView: 'my-tickets',
     icon: Building2,
     iconColor: 'text-emerald-600',
     iconBg: 'bg-emerald-50 border-emerald-200/80',
@@ -240,6 +250,14 @@ export const App: React.FC = () => {
           setUser(data.user);
           setToken(data.access_token);
           setLoginPassword('');
+          const roleToView: Record<string, string> = {
+            agent: 'queues',
+            escalation_manager: 'escalations',
+            lead: 'insights',
+            admin: 'config',
+            requester: 'my-tickets',
+          };
+          setActiveView(roleToView[data.user.role] || 'home');
           return;
         }
 
@@ -273,6 +291,7 @@ export const App: React.FC = () => {
           setUser(mockUser);
           setToken(mockToken);
           setLoginPassword('');
+          setActiveView(matchedDemo.defaultView);
           return;
         }
 
@@ -296,6 +315,7 @@ export const App: React.FC = () => {
   const handleQuickSelect = (account: (typeof DEMO_ACCOUNTS)[0]) => {
     setLoginEmail(account.email);
     setLoginPassword('DemoOpsDesk2026!');
+    setActiveView(account.defaultView);
     void executeLogin(account.email, 'DemoOpsDesk2026!');
   };
 
@@ -367,7 +387,7 @@ export const App: React.FC = () => {
                     disabled={loginLoading}
                     onClick={() => handleQuickSelect(acc)}
                     className="group flex w-full items-center justify-between p-2.5 sm:p-3 text-left transition hover:bg-slate-50/80 disabled:opacity-50 cursor-pointer"
-                    title={`Sign in as ${acc.name} (${acc.role})`}
+                    title={`Sign in as ${acc.name} (${acc.displayRole})`}
                   >
                     <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${acc.iconBg}`}>
@@ -375,7 +395,7 @@ export const App: React.FC = () => {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="text-xs font-semibold text-slate-900 truncate">{acc.role}</span>
+                          <span className="text-xs font-semibold text-slate-900 truncate">{acc.displayRole}</span>
                           <span className="text-[11px] text-slate-500 font-normal truncate">({acc.name})</span>
                         </div>
                         <div className="font-mono text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[140px] sm:max-w-none">{acc.email}</div>
