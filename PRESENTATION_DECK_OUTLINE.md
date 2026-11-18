@@ -6,7 +6,7 @@
 
 ---
 
-## 📽️ Slide 1: Title & The Vision
+## Slide 1: Title & The Vision
 - **Slide Title**: OpsDesk: Ending the 12,000-Ticket Daily Chaos in Travel Operations
 - **Subtitle**: Purpose-built case management, deterministic routing, and zero-leak supplier collaboration for modern B2B/B2C travel ecosystems.
 - **Key Visual**: Hero render of the OpsDesk Unified Workspace showing the Queue, Ticket Graph, and Trip-Clock badge.
@@ -15,7 +15,7 @@
 
 ---
 
-## 📽️ Slide 2: The Problem: Why Legacy Helpdesks Fail in Travel
+## Slide 2: The Problem: Why Legacy Helpdesks Fail in Travel
 - **Slide Title**: The 6 Costly Failures of Generic Ticketing Systems
 - **Bullet Points**:
   1. **Multi-Channel Fragmentation**: Same passenger contacts via Web, WhatsApp, and Email $\rightarrow$ 3 agents work on 1 refund.
@@ -28,7 +28,7 @@
 
 ---
 
-## 📽️ Slide 3: The OpsDesk Solution Architecture
+## Slide 3: The OpsDesk Solution Architecture
 - **Slide Title**: Enterprise Architecture for Deterministic Operations
 - **Visual**: Simplified 5-stage architectural pipeline diagram:
   - *Ingestion (Smart Intake Gate) $\rightarrow$ Intelligence (Linkage & Intent) $\rightarrow$ Core Engine (Trip-Clock Routing) $\rightarrow$ SLA Lifecycle (Save Window) $\rightarrow$ Data Access (Streaming Keyset Export)*
@@ -40,7 +40,7 @@
 
 ---
 
-## 📽️ Slide 4: Innovation 1 — Case Memory & Deterministic Linkage
+## Slide 4: Innovation 1 — Case Memory & Deterministic Linkage
 - **Slide Title**: Journey A: Automatic Context Graph & Zero Duplicate Work
 - **Key Concepts**:
   - **Rule L1 (Strong)**: Deterministic Booking Reference / PNR string extraction and normalization.
@@ -52,7 +52,7 @@
 
 ---
 
-## 📽️ Slide 5: Innovation 2 — Routing by Reality (Trip-Clock Urgency)
+## Slide 5: Innovation 2 — Routing by Reality (Trip-Clock Urgency)
 - **Slide Title**: Journey B: Prioritizing Imminent Departures Over Queue Age
 - **Formula Highlight**:
   $$\text{Urgency Score} = \max(0, 100 - \text{hours\_to\_departure} \times 2) + \text{SLA Weight} + \text{VIP Bonus}$$
@@ -64,7 +64,7 @@
 
 ---
 
-## 📽️ Slide 6: Innovation 3 — Supplier Side Conversations & Safe Transfers
+## Slide 6: Innovation 3 — Supplier Side Conversations & Safe Transfers
 - **Slide Title**: Journey C: Zero-Leak Supplier Isolation & Lossless Transfers
 - **Core Mechanisms**:
   - **Isolated Side Conversation Threads**: Frontline agents communicate with airlines, hotels, and consolidators via independent external mail threads.
@@ -74,7 +74,7 @@
 
 ---
 
-## 📽️ Slide 7: Innovation 4 — Predictive Save Window & 4-State SLA Engine
+## Slide 7: Innovation 4 — Predictive Save Window & 4-State SLA Engine
 - **Slide Title**: Journey D: Proactive Breach Prevention with Lead Escalations
 - **Dynamic 4-State SLA Engine**:
   - `ON_TRACK` (Green) $\rightarrow$ `AT_RISK` (Yellow) $\rightarrow$ `BREACHED` (Red) $\rightarrow$ `PAUSED` (Customer response pending).
@@ -85,7 +85,7 @@
 
 ---
 
-## 📽️ Slide 8: Innovation 5 — The Smart Intake Gate
+## Slide 8: Innovation 5 — The Smart Intake Gate
 - **Slide Title**: Preventing Spam False-Positives During Crisis Surges
 - **Two Critical Invariants**:
   - **Invariant OT22 (Repetition Invariant)**: High-frequency customer repeat emails are strictly capped at Yellow (40 pts) — **never discarded or marked Red**.
@@ -94,7 +94,7 @@
 
 ---
 
-## 📽️ Slide 9: Measured Benchmark Results & Economic Impact
+## Slide 9: Measured Benchmark Results & Economic Impact
 - **Slide Title**: Proven Operational & Financial Impact (Section 10 Verification)
 - **Side-by-Side Comparison Table**:
   - **SLA Breach Reduction**: **73.1% lower breaches** (FIFO: 67% $\rightarrow$ OpsDesk: 18%).
@@ -104,7 +104,7 @@
 
 ---
 
-## 📽️ Slide 10: Production Readiness & Roadmap
+## Slide 10: Production Readiness & Roadmap
 - **Slide Title**: Tested, Containerized & Ready for Day 1 Deployment
 - **Verification Evidence**:
   - **100% Automated Test Coverage**: 48 Backend Pytests + 28 Frontend Vitest specs passing.

@@ -10,7 +10,7 @@ OpsDesk is an enterprise-grade travel operations platform purpose-built for high
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 Traveliq/
@@ -57,7 +57,7 @@ Traveliq/
 
 ---
 
-## 🏛️ System Architecture
+## System Architecture
 
 ```mermaid
 flowchart TD
@@ -98,7 +98,7 @@ flowchart TD
 
 ---
 
-## 🚀 Running the Application
+## Running the Application
 
 ### Option A: One-Command Quickstart (Recommended)
 
@@ -169,7 +169,7 @@ npm run dev
 
 ---
 
-## 👥 Demo Personas & Test Credentials
+## Demo Personas & Test Credentials
 
 All demo accounts share the standard password: `DemoOpsDesk2026!`
 
@@ -183,7 +183,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 ---
 
-## 🎯 Problem-to-Feature Matrix (Problems 1 to 6)
+## Problem-to-Feature Matrix (Problems 1 to 6)
 
 | Problem Statement | Challenge in Legacy Systems | OpsDesk Solution & Implementation |
 |---|---|---|
@@ -196,7 +196,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 ---
 
-## 📊 Measured Benchmark Results (Section 10)
+## Measured Benchmark Results (Section 10)
 
 *The numbers below are derived directly from our automated benchmark suite (`opsdesk/scripts/measure_results.py`) executed against synthetic operational workloads (details in [docs/MEASURED_RESULTS.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/MEASURED_RESULTS.md)):*
 
@@ -217,7 +217,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 ---
 
-## 🧪 Automated Testing Suite
+## Automated Testing Suite
 
 OpsDesk is backed by exhaustive unit, integration, and end-to-end regression suites:
 
@@ -237,7 +237,7 @@ python -m opsdesk.scripts.measure_results
 
 ---
 
-## 📚 Deliverable Documents
+## Deliverable Documents
 - **[DEMO_SCRIPT.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/DEMO_SCRIPT.md)**: 5-minute timed live walkthrough script for evaluators covering Journeys A through E and the Smart Intake moment.
 - **[PRESENTATION_DECK_OUTLINE.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/PRESENTATION_DECK_OUTLINE.md)**: 10-slide prototype round deck outline with speaking notes and metric callouts.
 - **[docs/scaling.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/scaling.md)**: Database scaling, keyset indexing, and event streaming design.

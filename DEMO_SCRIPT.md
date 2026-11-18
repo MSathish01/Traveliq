@@ -4,7 +4,7 @@
 
 ---
 
-## ⏱️ Timeline & Agenda Overview
+## Timeline & Agenda Overview
 
 | Time | Section | Key Feature / Innovation Tested | Persona |
 |---|---|---|---|
@@ -18,7 +18,7 @@
 
 ---
 
-## 🎬 Step-by-Step Walkthrough
+## Step-by-Step Walkthrough
 
 ### Act 1: The Core Dilemma (00:00 - 00:30)
 **Presenter Setup:**
@@ -110,5 +110,5 @@
 
 ---
 
-## 🎯 Evaluator Wrap-Up
+## Evaluator Wrap-Up
 > *"In 5 minutes, we demonstrated a complete, working operational transformation: 0 duplicate refunds, 0 dropped emergency messages, 73% fewer SLA breaches, and 99.7% lower AI operating cost. Every journey is backed by automated end-to-end tests and validated on live synthetic operational workloads."*

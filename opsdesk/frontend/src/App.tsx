@@ -387,7 +387,7 @@ export const App: React.FC = () => {
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full rounded-lg bg-slate-900 py-2.5 font-medium text-sm text-white shadow-sm hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60 transition"
+              className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 py-2.5 font-medium text-sm text-white shadow-sm disabled:cursor-wait disabled:opacity-60 transition"
             >
               {loginLoading ? 'Authenticating...' : 'Sign in with credentials'}
             </button>
@@ -406,35 +406,37 @@ export const App: React.FC = () => {
 
   const renderHomeView = () => (
     <>
-      <div className="rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-700 p-6 text-white shadow-lg">
+      {/* Refined Solid Navy Welcome Banner */}
+      <div className="rounded-xl bg-[#111827] p-5 text-white shadow-xs border border-slate-800/80">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="mb-2 inline-flex items-center rounded-full border border-blue-400/30 bg-blue-500/25 px-2.5 py-1 text-xs font-semibold text-blue-100">
-              Phase 1–10 rollout • complete operational baseline
+            <div className="mb-1.5 inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-300">
+              Enterprise Phase 1–10 Complete &bull; Operational Baseline
             </div>
-            <h2 className="text-2xl font-bold">Welcome back, {user.name}</h2>
-            <p className="mt-1 max-w-2xl text-sm text-blue-100">
-              You are signed in as {user.role.replace(/_/g, ' ')}. This workspace now includes the full phase map, queue views, escalation flow, and insights model.
+            <h2 className="text-xl font-bold tracking-tight text-white">Welcome back, {user.name}</h2>
+            <p className="mt-1 max-w-2xl text-xs text-slate-300 leading-relaxed">
+              Signed in as <span className="font-semibold text-white capitalize">{user.role.replace(/_/g, ' ')}</span>. Live queue triage, SLA trip-clock urgency, and multi-agency case graph active.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 shrink-0">
             <a
               href="http://127.0.0.1:8000/docs"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center rounded-lg bg-white px-4 py-2 text-xs font-semibold text-blue-900 shadow-sm transition hover:bg-blue-50"
+              className="flex items-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition"
             >
-              OpenAPI Swagger
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+              OpenAPI Documentation
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5 text-blue-300" />
             </a>
           </div>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">API status</span>
+      {/* Dashboard Metrics / Status Overview */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">API Gateway</span>
             <Server className="h-4 w-4 text-blue-600" />
           </div>
           {loading ? (
@@ -443,24 +445,24 @@ export const App: React.FC = () => {
             <ErrorBanner message={error} onRetry={fetchHealth} />
           ) : (
             <div>
-              <div className="text-xl font-bold text-slate-900">
+              <div className="text-lg font-bold text-slate-900">
                 {health?.app} v{health?.version}
               </div>
               <p className="mt-1 flex items-center text-xs font-medium text-emerald-600">
                 <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
                 Service Health: {health?.status.toUpperCase()}
               </p>
-              <p className="mt-2 font-mono text-xs text-slate-500">Storage: {health?.database}</p>
+              <p className="mt-2 font-mono text-[11px] text-slate-500">Storage Engine: {health?.database}</p>
             </div>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Status tokens</span>
-            <Layers className="h-4 w-4 text-purple-600" />
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Lifecycle Status Tokens</span>
+            <Layers className="h-4 w-4 text-slate-600" />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <StatusBadge status="new" size="sm" />
             <StatusBadge status="open" size="sm" />
             <StatusBadge status="pending" size="sm" />
@@ -470,36 +472,40 @@ export const App: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trip-clock SLA</span>
-            <Clock className="h-4 w-4 text-amber-600" />
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trip-Clock SLA Protocol</span>
+            <Clock className="h-4 w-4 text-blue-600" />
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5">
             <SlaBadge slaState="on_track" />
             <SlaBadge slaState="at_risk" />
             <SlaBadge slaState="breached" />
           </div>
-          <p className="mt-3 text-xs text-slate-500">Priority × proximity model across check-in and LCD.</p>
+          <p className="mt-2 text-[11px] text-slate-500">Dynamic urgency weighting by check-in time and departure proximity.</p>
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-emerald-600" />
-          <h3 className="text-base font-semibold text-slate-900">OpsDesk phase coverage</h3>
+      {/* Phase Coverage Cards (Responsive 5 Columns on Wide Screens) */}
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-blue-600" />
+            <h3 className="text-base font-semibold text-slate-900">OpsDesk Architecture & Phase Coverage</h3>
+          </div>
+          <span className="text-xs font-medium text-slate-500">10 / 10 Phases Deployed</span>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-3.5 grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           {phaseCards.map((phase) => (
-            <div key={phase.phase} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wide text-blue-700">Phase {phase.phase}</span>
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+            <div key={phase.phase} className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-blue-400 hover:shadow-xs transition duration-150">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-600">Phase {phase.phase}</span>
+                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                   {phase.status}
                 </span>
               </div>
-              <h4 className="mb-2 text-sm font-semibold text-slate-900">{phase.title}</h4>
-              <p className="text-xs leading-5 text-slate-600">{phase.text}</p>
+              <h4 className="mb-1 text-xs font-semibold text-slate-900">{phase.title}</h4>
+              <p className="text-[11px] leading-relaxed text-slate-500">{phase.text}</p>
             </div>
           ))}
         </div>

@@ -33,9 +33,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
         };
       case 'open':
         return {
-          bg: 'bg-green-50 text-green-700 border-green-200',
+          bg: 'bg-teal-50 text-teal-700 border-teal-200',
           label: 'Open',
-          icon: <CircleDot className="w-3.5 h-3.5 mr-1 text-green-600" />
+          icon: <CircleDot className="w-3.5 h-3.5 mr-1 text-teal-600" />
         };
       case 'pending':
         return {
@@ -51,9 +51,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
         };
       case 'resolved':
         return {
-          bg: 'bg-purple-50 text-purple-700 border-purple-200',
+          bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
           label: 'Resolved',
-          icon: <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-purple-600" />
+          icon: <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
         };
       case 'closed':
         return {
