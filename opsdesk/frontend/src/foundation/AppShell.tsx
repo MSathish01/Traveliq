@@ -133,7 +133,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <Shield className="w-3.5 h-3.5 text-blue-400" />
           </div>
           <div className="text-xs font-semibold text-white truncate">{userName}</div>
-          <div className="capitalize text-[11px] text-slate-400">{activeRole.replace(/_/g, ' ')}</div>
+          <div className="capitalize text-[11px] text-slate-400">{(activeRole || '').replace(/_/g, ' ')}</div>
           <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-800/60">
             <div className="flex items-center text-[11px] text-slate-400">
               <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
@@ -165,7 +165,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             </button>
             <span className="hidden sm:inline text-xs font-medium text-slate-500 shrink-0">Active Workspace:</span>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/70 capitalize truncate">
-              {activeRole.replace(/_/g, ' ')}
+              {(activeRole || '').replace(/_/g, ' ')}
             </span>
           </div>
           <div className="flex items-center space-x-2.5 sm:space-x-4 shrink-0">

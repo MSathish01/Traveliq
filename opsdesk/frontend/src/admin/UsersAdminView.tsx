@@ -283,7 +283,7 @@ export const UsersAdminView: React.FC<UsersAdminViewProps> = ({ token }) => {
                     </td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-bold text-[10px] border ${getRoleBadge(u.role)}`}>
-                        {u.role.replace(/_/g, ' ').toUpperCase()}
+                        {(u.role || 'user').replace(/_/g, ' ').toUpperCase()}
                       </span>
                     </td>
                     <td className="px-4 py-3">

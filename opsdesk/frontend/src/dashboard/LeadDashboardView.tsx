@@ -313,7 +313,7 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
                           {esc.ticket_ref || esc.ticket_id.slice(0, 8)}
                         </span>
                         <span className="rounded bg-rose-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-rose-800 uppercase">
-                          {esc.reason_code.replace(/_/g, ' ')}
+                          {(esc.reason_code || 'escalation').replace(/_/g, ' ')}
                         </span>
                         {esc.ticket_priority && (
                           <span className="text-[10px] uppercase font-bold text-slate-500">
