@@ -447,7 +447,7 @@ function handleMockRequest(url: string, init?: RequestInit): Response {
     return jsonResponse({ count: 76 });
   }
 
-  // 11. SLA Simulation Clock
+  // 11. SLA Simulation Clock & SLA Tickets
   if (url.includes('/api/v1/sla/clock')) {
     return jsonResponse({
       current_time: new Date().toISOString(),
@@ -455,20 +455,105 @@ function handleMockRequest(url: string, init?: RequestInit): Response {
     });
   }
 
-  // 12. Dashboard Summary
-  if (url.includes('/api/v1/dashboard/summary')) {
+  if (url.includes('/api/v1/sla/tickets')) {
+    return jsonResponse(
+      MOCK_TICKETS.map((t) => ({
+        ticket_id: t.id,
+        ticket_ref: t.ref,
+        title: t.title,
+        priority: t.priority,
+        state: t.sla_state || 'on_track',
+        time_remaining_minutes: t.sla_time_remaining_minutes || 60,
+        percent_consumed: t.sla_state === 'at_risk' ? 82 : 45,
+        breach_at: new Date(now + 3600 * 1000).toISOString(),
+      })),
+    );
+  }
+
+  if (url.includes('/api/v1/sla/escalations')) {
+    return jsonResponse([
+      {
+        id: 'esc-1',
+        ticket_id: 't-102',
+        ticket_ref: 'TCK-2026-002',
+        title: 'Medical emergency refund request for Mediterranean Cruise',
+        reason: 'High-value refund threshold requires supervisor review',
+        escalated_by_id: 'agent1',
+        escalated_by_name: 'Sarah Connor',
+        note: 'Passenger hospitalized in Athens. Waiver requested.',
+        created_at: new Date(now - 7200 * 1000).toISOString(),
+        returned_at: null,
+      },
+    ]);
+  }
+
+  // 12. Intake Review & Cost Analysis
+  if (url.includes('/api/v1/intake/items')) {
+    return jsonResponse([
+      {
+        id: 'intake-1',
+        ref: 'TCK-2026-001',
+        ticket_id: 't-101',
+        title: 'Urgent flight rescheduling - Hotel check-in today',
+        tboh: 'TBOH-100291',
+        intake_color: 'yellow',
+        intake_score: 40,
+        intake_status: 'held',
+        reasons: ['Repeated submission within 30m window (Capped by Invariant OT22)'],
+        created_at: new Date(now - 3600 * 1000).toISOString(),
+      },
+      {
+        id: 'intake-2',
+        ref: 'TCK-2026-002',
+        ticket_id: 't-102',
+        title: 'Medical emergency refund request for Mediterranean Cruise',
+        tboh: 'TBOH-100292',
+        intake_color: 'green',
+        intake_score: 0,
+        intake_status: 'passed',
+        reasons: [],
+        created_at: new Date(now - 7200 * 1000).toISOString(),
+      },
+    ]);
+  }
+
+  if (url.includes('/api/v1/admin/cost-analysis')) {
     return jsonResponse({
-      total_tickets: 48,
-      open_tickets: 18,
-      escalated: 3,
-      at_risk_sla: 2,
-      breached_sla: 0,
-      triage_count: 4,
+      total_cost: 0.0034,
+      ticket_count: 76,
+      savings_vs_zendesk_percent: 99.7,
+      currency: 'USD',
     });
   }
 
-  // Fallback for any other API endpoint
-  return jsonResponse({ ok: true, items: [] });
+  // 13. Dashboard Summary
+  if (url.includes('/api/v1/dashboard/summary')) {
+    return jsonResponse({
+      queue_counts: {
+        total_active: 4,
+        triage: 1,
+        assigned: 2,
+        my_queue: 2,
+        escalated: 1,
+        resolved: 0,
+        closed: 0,
+      },
+      sla_health: {
+        on_track: 2,
+        at_risk: 2,
+        breached: 0,
+      },
+      priority_breakdown: {
+        urgent: 1,
+        high: 2,
+        normal: 1,
+        low: 0,
+      },
+    });
+  }
+
+  // Fallback for any other API endpoint (returns array so array methods never fail)
+  return jsonResponse([]);
 }
 
 // Install interceptor in browser environment

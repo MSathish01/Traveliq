@@ -93,8 +93,14 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
         }),
       ]);
 
-      if (slaRes.ok) setSlaTickets(await slaRes.json());
-      if (escRes.ok) setEscalations(await escRes.json());
+      if (slaRes.ok) {
+        const d = await slaRes.json();
+        setSlaTickets(Array.isArray(d) ? d : d?.tickets || d?.items || []);
+      }
+      if (escRes.ok) {
+        const d = await escRes.json();
+        setEscalations(Array.isArray(d) ? d : d?.escalations || d?.items || []);
+      }
       if (sumRes.ok) setSummary(await sumRes.json());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching dashboard data');
@@ -140,10 +146,13 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
     }
   };
 
-  const onTrackCount = slaTickets.filter((t) => t.state === 'on_track').length;
-  const atRiskCount = slaTickets.filter((t) => t.state === 'at_risk').length;
-  const breachedCount = slaTickets.filter((t) => t.state === 'breached').length;
-  const activeEscalations = escalations.filter((e) => !e.returned_at);
+  const safeSlaTickets = Array.isArray(slaTickets) ? slaTickets : [];
+  const safeEscalations = Array.isArray(escalations) ? escalations : [];
+
+  const onTrackCount = safeSlaTickets.filter((t) => t.state === 'on_track').length;
+  const atRiskCount = safeSlaTickets.filter((t) => t.state === 'at_risk').length;
+  const breachedCount = safeSlaTickets.filter((t) => t.state === 'breached').length;
+  const activeEscalations = safeEscalations.filter((e) => !e.returned_at);
 
   return (
     <div className="space-y-6">
@@ -360,13 +369,13 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
               </span>
             </h3>
 
-            {slaTickets.filter((t) => t.state !== 'on_track').length === 0 ? (
+            {safeSlaTickets.filter((t) => t.state !== 'on_track').length === 0 ? (
               <p className="text-xs text-slate-500 p-4 text-center">
                 All open tickets are currently on track!
               </p>
             ) : (
               <div className="space-y-2">
-                {slaTickets
+                {safeSlaTickets
                   .filter((t) => t.state !== 'on_track')
                   .map((t) => (
                     <div

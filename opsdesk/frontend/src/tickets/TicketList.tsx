@@ -32,7 +32,7 @@ export const TicketList: React.FC<TicketListProps> = ({
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to load tickets`);
       const data = await res.json();
-      setTickets(data);
+      setTickets(Array.isArray(data) ? data : data?.tickets || data?.items || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to fetch tickets');
     } finally {
@@ -44,7 +44,8 @@ export const TicketList: React.FC<TicketListProps> = ({
     void fetchTickets();
   }, [token]);
 
-  const filteredTickets = tickets.filter((t) => {
+  const safeTickets = Array.isArray(tickets) ? tickets : [];
+  const filteredTickets = safeTickets.filter((t) => {
     const matchesSearch =
       t.ref.toLowerCase().includes(search.toLowerCase()) ||
       t.title.toLowerCase().includes(search.toLowerCase()) ||

@@ -72,7 +72,7 @@ export const IntakeReviewView: React.FC<IntakeReviewViewProps> = ({ token, onSel
         throw new Error(`Failed to load intake items: ${res.statusText}`);
       }
       const data = await res.json();
-      setItems(data);
+      setItems(Array.isArray(data) ? data : data?.items || []);
     } catch (err: any) {
       setError(err.message || 'Error fetching intake items');
     } finally {
@@ -178,7 +178,9 @@ export const IntakeReviewView: React.FC<IntakeReviewViewProps> = ({ token, onSel
     }
   };
 
-  const filteredItems = items.filter((item) => {
+  const safeItems: IntakeItem[] = Array.isArray(items) ? items : (items as any)?.items || [];
+
+  const filteredItems = safeItems.filter((item) => {
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
     return (
@@ -188,8 +190,8 @@ export const IntakeReviewView: React.FC<IntakeReviewViewProps> = ({ token, onSel
     );
   });
 
-  const redCount = items.filter((i) => i.intake_color === 'red').length;
-  const yellowCount = items.filter((i) => i.intake_color === 'yellow').length;
+  const redCount = safeItems.filter((i) => i.intake_color === 'red').length;
+  const yellowCount = safeItems.filter((i) => i.intake_color === 'yellow').length;
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 p-6">
@@ -376,7 +378,7 @@ export const IntakeReviewView: React.FC<IntakeReviewViewProps> = ({ token, onSel
                       </td>
                       <td className="py-3 px-4 max-w-sm">
                         <div className="flex flex-wrap gap-1">
-                          {(item.intake_reasons || []).map((reason, idx) => (
+                          {(item.intake_reasons || []).map((reason: string, idx: number) => (
                             <span
                               key={idx}
                               className="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono border border-slate-200"
