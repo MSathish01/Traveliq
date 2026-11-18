@@ -3,10 +3,32 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite%20%2B%20Tailwind-61DAFB.svg)](https://reactjs.org/)
-[![SQLite / Postgres](https://img.shields.io/badge/Database-SQLAlchemy%20%2B%20PostgreSQL%2FSQLite-336791.svg)](https://www.sqlalchemy.org/)
+[![Vercel Deployment](https://img.shields.io/badge/Vercel-Live%20Production-black?logo=vercel)](https://opsdesk-traveli.vercel.app/)
+[![Database](https://img.shields.io/badge/Database-SQLAlchemy%20%2B%20PostgreSQL%2FSQLite-336791.svg)](https://www.sqlalchemy.org/)
 [![Tests](https://img.shields.io/badge/Tests-Pytest%20(48)%20%7C%20Vitest%20(28)%20Passed-brightgreen.svg)]()
 
 OpsDesk is an enterprise-grade travel operations platform purpose-built for high-volume B2B/B2C travel ecosystems handling 12,000+ interactions daily across 40+ agency sub-accounts. It transforms fragmented, multi-channel customer chaos into a coherent, high-velocity case management graph with deterministic routing, supplier isolation, real-time SLA lifecycle tracking, and zero-data-loss streaming analytics.
+
+---
+
+## Live Production Deployment
+
+**Live Application URL**: [https://opsdesk-traveli.vercel.app](https://opsdesk-traveli.vercel.app)
+
+*The frontend application is continuously built and deployed on Vercel Edge with zero downtime on every push to the `main` branch.*
+
+### Instant 1-Click Demo Personas
+You can explore the live application immediately without manual typing by using the 1-click persona buttons on the sign-in page:
+
+| Persona / Role | Demo Email | Access Level & Scope |
+|---|---|---|
+| **Frontline Agent** | `agent1@opsdesk.example.test` | Queue triage, ticket handling, internal notes, supplier side conversations |
+| **Emergency Specialist** | `em1@opsdesk.example.test` | Disruption queue, critical departures (<24h departure urgency) |
+| **Team Lead / Supervisor** | `lead@opsdesk.example.test` | Team overview, Save Window escalations, SLA simulation clock |
+| **Operations Admin** | `admin@opsdesk.example.test` | Full tenant configuration, keyset streaming exports, routing replay simulation |
+| **Agency Requester** | `requester@northstar.example.test` | Agency portal ticket creation, self-service tracking, booking TBOH visibility |
+
+*All pre-seeded demo accounts share the password:* `DemoOpsDesk2026!`
 
 ---
 
@@ -98,9 +120,18 @@ flowchart TD
 
 ---
 
-## Running the Application
+## Accessing & Running the Application
 
-### Option A: One-Command Quickstart (Recommended)
+### Option 1: Access Live Production Deployment (Instant - No Setup)
+
+The frontend is live and hosted on Vercel:
+👉 **[https://opsdesk-traveli.vercel.app](https://opsdesk-traveli.vercel.app)**
+
+Open the URL in any modern browser to immediately interact with the interface, test the responsive layouts, review theme tokens, and sign in with the 1-click demo accounts.
+
+---
+
+### Option 2: One-Command Local Quickstart
 
 #### Windows
 Run from the root of `Traveliq`:
@@ -119,7 +150,7 @@ The script automatically prepares the database, generates all Journey seed data,
 
 ---
 
-### Option B: Manual Step-by-Step Setup
+### Option 3: Manual Step-by-Step Setup
 
 If you prefer to configure and run the backend and frontend services manually in separate terminals, follow these instructions:
 
