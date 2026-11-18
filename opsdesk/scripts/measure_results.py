@@ -229,7 +229,8 @@ def main():
     print("=" * 80)
 
     # Output to markdown file for presentation and README
-    results_path = WORKSPACE_ROOT / "MEASURED_RESULTS.md"
+    results_path = WORKSPACE_ROOT / "docs" / "MEASURED_RESULTS.md"
+    results_path.parent.mkdir(parents=True, exist_ok=True)
     with open(results_path, "w", encoding="utf-8") as f:
         f.write("# OpsDesk Measured Results & Benchmark Proof\n\n")
         f.write(f"*Generated on {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M:%S UTC')}*\n\n")

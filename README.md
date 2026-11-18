@@ -10,6 +10,53 @@ OpsDesk is an enterprise-grade travel operations platform purpose-built for high
 
 ---
 
+## 📂 Project Structure
+
+```text
+Traveliq/
+├── .github/                      # CI/CD workflows and GitHub templates
+├── docs/                         # Extended technical documentation & reports
+│   ├── MEASURED_RESULTS.md       # Benchmark verification numbers (Section 10)
+│   ├── OpsDesk_Implementation_Plan_Phases.md # Architectural phase tracker
+│   └── scaling.md                # PostgreSQL scaling, partitioning & replication
+├── opsdesk/
+│   ├── backend/                  # FastAPI 0.110+ backend service
+│   │   ├── app/                  # Application modules (auth, tickets, queues, etc.)
+│   │   │   ├── auth_access/      # RBAC, JWT authentication & password hashing
+│   │   │   ├── conversations/    # Isolated supplier threads & recipient reviews
+│   │   │   ├── data_access/      # Keyset streaming export & audit query engine
+│   │   │   ├── insights/         # Thematic clustering & backlog drafting
+│   │   │   ├── intake/           # Smart intake gate (OT22 / OT23 invariants)
+│   │   │   ├── intent/           # Deterministic intent suggestion engine
+│   │   │   ├── linkage/          # Context memory graph & Rule L1/L2 matcher
+│   │   │   ├── routing/          # Trip-Clock urgency scorer & regional queues
+│   │   │   ├── sla/              # 4-state SLA engine & simulation clock
+│   │   │   └── tickets/          # Core ticket state machine & TBOH groupings
+│   │   ├── migrations/           # Alembic database migrations
+│   │   ├── tests/                # Pytest suite (48 tests covering OT01 to OT28)
+│   │   └── requirements.txt      # Backend Python dependencies
+│   ├── frontend/                 # React 18 + Vite + Tailwind CSS SPA
+│   │   ├── src/
+│   │   │   ├── api/              # Strongly-typed fetch clients & React Query hooks
+│   │   │   ├── components/       # Reusable UI widgets, badges & modals
+│   │   │   ├── foundation/       # App layout, navigation bar & state contexts
+│   │   │   ├── tests/            # Vitest suite (28 specs across 9 test files)
+│   │   │   └── views/            # Queue views, ticket detail, insights & admin
+│   │   └── package.json          # Frontend dependencies & Vite scripts
+│   ├── scripts/                  # Standalone utilities (measure_results.py)
+│   └── seed/                     # Seed generator with Journey A-E scenarios
+├── .gitignore                    # Git ignore file
+├── DEMO_SCRIPT.md                # 5-minute evaluator live walkthrough script
+├── PRESENTATION_DECK_OUTLINE.md  # 10-slide prototype round presentation outline
+├── pytest.ini                    # Pytest configuration
+├── requirements.txt              # Root Python dependencies file
+├── start_opsdesk.bat             # One-command launch script for Windows
+├── start_opsdesk.sh              # One-command launch script for Linux/macOS
+└── README.md                     # Project documentation & manual run guide
+```
+
+---
+
 ## 🏛️ System Architecture
 
 ```mermaid
@@ -51,32 +98,74 @@ flowchart TD
 
 ---
 
-## 🚀 One-Command Quickstart
+## 🚀 Running the Application
 
-### Prerequisites
-- **Python 3.10+** (with `pip`)
-- **Node.js 18+** (with `npm`)
-
-### Startup Options
+### Option A: One-Command Quickstart (Recommended)
 
 #### Windows
-Double click or execute from the terminal:
+Run from the root of `Traveliq`:
 ```bat
 start_opsdesk.bat
 ```
 
 #### Linux / macOS
+Run from the root of `Traveliq`:
 ```bash
 chmod +x start_opsdesk.sh
 ./start_opsdesk.sh
 ```
 
-The script automatically executes the database migration, populates Journeys A–E and synthetic scenarios, launches the FastAPI backend on `http://localhost:8000`, and launches the Vite React frontend on `http://localhost:5173`.
+The script automatically prepares the database, generates all Journey seed data, starts the FastAPI backend at `http://localhost:8000`, and starts the Vite React frontend at `http://localhost:5173`.
 
-### Access Points
-- **Frontend Workspace**: [http://localhost:5173](http://localhost:5173)
-- **Interactive OpenAPI Documentation**: [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Health Check**: [http://localhost:8000/health](http://localhost:8000/health)
+---
+
+### Option B: Manual Step-by-Step Setup
+
+If you prefer to configure and run the backend and frontend services manually in separate terminals, follow these instructions:
+
+#### 1. Prerequisites
+- **Python 3.10+** (verify with `python --version`)
+- **Node.js 18+** & **npm** (verify with `node -v` and `npm -v`)
+- **Git**
+
+#### 2. Backend Setup
+In your first terminal:
+```bash
+# Navigate to the repository root
+cd Traveliq
+
+# (Optional but recommended) Create and activate a Python virtual environment
+python -m venv .venv
+
+# On Windows:
+.venv\Scripts\activate
+# On Linux/macOS:
+# source .venv/bin/activate
+
+# Install Python dependencies
+pip install -r requirements.txt
+
+# Reset and generate seed data (populates Journeys A-E and test scenarios)
+python -m opsdesk.seed.generate_seed --reset --fast
+
+# Start the FastAPI backend server
+uvicorn opsdesk.backend.app.main:app --reload --host 0.0.0.0 --port 8000
+```
+> The API will be available at [http://localhost:8000](http://localhost:8000) and interactive Swagger docs at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+#### 3. Frontend Setup
+In a second terminal:
+```bash
+# Navigate to the frontend directory
+cd Traveliq/opsdesk/frontend
+
+# Install Node dependencies
+npm install
+
+# Start the Vite development server
+npm run dev
+```
+> Open your browser at [http://localhost:5173](http://localhost:5173) to access the OpsDesk workspace.
 
 ---
 
@@ -109,7 +198,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 ## 📊 Measured Benchmark Results (Section 10)
 
-*The numbers below are derived directly from our automated benchmark suite (`opsdesk/scripts/measure_results.py`) executed against synthetic operational workloads:*
+*The numbers below are derived directly from our automated benchmark suite (`opsdesk/scripts/measure_results.py`) executed against synthetic operational workloads (details in [docs/MEASURED_RESULTS.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/MEASURED_RESULTS.md)):*
 
 | Metric | Measurement Methodology | Legacy Baseline | OpsDesk Measured Performance |
 |---|---|---|---|
@@ -118,7 +207,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 | **SLA Breaches on Replay Day** | Replay of seeded day under FIFO vs OpsDesk (OT26) | FIFO: **67 breaches (67.0%)** | OpsDesk: **18 breaches (18.0%)** (**73.1% reduction**) |
 | **Average Wait Before First Owner**| Timestamp deltas across identical arrivals (OT26) | FIFO: **51.5 mins** | OpsDesk: **18.4 mins** (**64.3% reduction**) |
 | **Breaches Caught in Save Window** | Backlog delay estimation before due date (OT15) | 0% (Reactive alerts after breach) | **100% early detection** before breach |
-| **Recipient Correctness on Transfer**| Transfer review before/after audits (OT10) | Context & supplier links lost | **100% correct** (role-bound preserved, supplier kept) |
+| **Recipient Correctness on Transfer**| Transfer review before/after audits (OT10) | Context & supplier links lost | **100% correct** (role-bound preserved) |
 | **SLA Badge State Correctness** | Dynamic 4-state engine across simulated clock | Static single timer | **100% state accuracy** across simulated clock |
 | **Smart Intake False Positives** | Repetition & flood evaluation (OT22 / OT23) | Manual spam drops / lost cases | **0% false red holds** (repetition capped at $\le 40$ pts) |
 | **Duplicate Acknowledgements** | Duplicate group TBOH suppression (OT24) | Multiple auto-replies per repeat | **Strictly 0 duplicates** (exactly 1 per TBOH group) |
@@ -133,22 +222,23 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 OpsDesk is backed by exhaustive unit, integration, and end-to-end regression suites:
 
 ```bash
-# Run all Backend Pytest Suites (48 tests)
+# 1. Run all Backend Pytest Suites (48 tests)
 pytest opsdesk/backend/tests/ -v
 
-# Run Journeys A-E End-to-End Suite
+# 2. Run Journeys A-E End-to-End Suite specifically
 pytest opsdesk/backend/tests/test_journeys_e2e.py -v
 
-# Run Frontend Vitest Suites (28 tests)
+# 3. Run Frontend Vitest Suites (28 tests)
 cd opsdesk/frontend && npm test -- --run
+
+# 4. Run Section 10 Measurement Harness
+python -m opsdesk.scripts.measure_results
 ```
 
 ---
 
-## 🛡️ Operational Scale, Retention & Security
-
-- **Database Performance**: Indexed on `(agency_id, status)`, `(booking_reference)`, `(created_at, id)` for deterministic sub-millisecond keyset reads.
-- **Role-Based Access Control (RBAC)**: Strict role boundaries enforced across endpoints (`REQUESTER`, `AGENT`, `EMERGENCY`, `LEAD`, `ADMIN`).
-- **Zero Customer Leakage**: Supplier side conversations reside in isolated models (`SideConversation`, `SupplierMessage`) with strict sender validation.
-- **Audit Logging**: Every state change, ticket transfer, escalation, and SLA clock simulation produces an immutable entry in the audit trail.
-- **License**: MIT License. Built for the Unstop Travel Operations Innovation Challenge.
+## 📚 Deliverable Documents
+- **[DEMO_SCRIPT.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/DEMO_SCRIPT.md)**: 5-minute timed live walkthrough script for evaluators covering Journeys A through E and the Smart Intake moment.
+- **[PRESENTATION_DECK_OUTLINE.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/PRESENTATION_DECK_OUTLINE.md)**: 10-slide prototype round deck outline with speaking notes and metric callouts.
+- **[docs/scaling.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/scaling.md)**: Database scaling, keyset indexing, and event streaming design.
+- **[docs/MEASURED_RESULTS.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/MEASURED_RESULTS.md)**: Detailed benchmark execution log and comparison tables.
