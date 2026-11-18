@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Server,
   Sparkles,
+  Zap,
 } from 'lucide-react';
 
 interface HealthInfo {
@@ -43,12 +44,55 @@ interface AuthenticatedUser {
 
 const TOKEN_KEY = 'opsdesk_access_token';
 
+const DEMO_ACCOUNTS = [
+  {
+    role: 'Frontline Agent',
+    name: 'Sarah Connor',
+    email: 'agent1@opsdesk.example.test',
+    badge: 'Tier-1 Support Queue',
+    color: 'bg-blue-50/70 border-blue-200 text-blue-900 hover:bg-blue-100',
+    icon: '👤',
+  },
+  {
+    role: 'Emergency Specialist',
+    name: 'Carlos Ruiz',
+    email: 'em1@opsdesk.example.test',
+    badge: 'Disruptions (<24h)',
+    color: 'bg-amber-50/70 border-amber-200 text-amber-900 hover:bg-amber-100',
+    icon: '🚨',
+  },
+  {
+    role: 'Team Lead',
+    name: 'Elena Rostova',
+    email: 'lead@opsdesk.example.test',
+    badge: 'Supervisor & Save Window',
+    color: 'bg-purple-50/70 border-purple-200 text-purple-900 hover:bg-purple-100',
+    icon: '👑',
+  },
+  {
+    role: 'Operations Admin',
+    name: 'Dev Admin',
+    email: 'admin@opsdesk.example.test',
+    badge: 'System Admin & Config',
+    color: 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-100',
+    icon: '⚙️',
+  },
+  {
+    role: 'Agency Requester',
+    name: 'John Requester',
+    email: 'requester@northstar.example.test',
+    badge: 'Agency Portal Self-Service',
+    color: 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100',
+    icon: '🏢',
+  },
+];
+
 export const App: React.FC = () => {
   const [token, setToken] = useState<string | null>(() => window.sessionStorage.getItem(TOKEN_KEY));
   const [user, setUser] = useState<AuthenticatedUser | null>(null);
   const [sessionLoading, setSessionLoading] = useState(Boolean(token));
-  const [loginEmail, setLoginEmail] = useState('');
-  const [loginPassword, setLoginPassword] = useState('');
+  const [loginEmail, setLoginEmail] = useState('agent1@opsdesk.example.test');
+  const [loginPassword, setLoginPassword] = useState('DemoOpsDesk2026!');
   const [loginLoading, setLoginLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -138,8 +182,7 @@ export const App: React.FC = () => {
     if (user) void fetchHealth();
   }, [user]);
 
-  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const executeLogin = async (emailToUse: string, passwordToUse: string) => {
     setLoginLoading(true);
     setAuthError(null);
     setAuthNotice(null);
@@ -147,7 +190,7 @@ export const App: React.FC = () => {
       const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+        body: JSON.stringify({ email: emailToUse, password: passwordToUse }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -163,6 +206,17 @@ export const App: React.FC = () => {
       setLoginLoading(false);
       setSessionLoading(false);
     }
+  };
+
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    await executeLogin(loginEmail, loginPassword);
+  };
+
+  const handleQuickSelect = (account: (typeof DEMO_ACCOUNTS)[0]) => {
+    setLoginEmail(account.email);
+    setLoginPassword('DemoOpsDesk2026!');
+    void executeLogin(account.email, 'DemoOpsDesk2026!');
   };
 
   const handleLogout = async () => {
@@ -193,17 +247,69 @@ export const App: React.FC = () => {
 
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
-        <section className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="rounded-lg bg-blue-700 p-2 text-white">
+      <main className="min-h-screen flex items-center justify-center bg-slate-100/80 px-4 py-8">
+        <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="rounded-xl bg-blue-700 p-2.5 text-white shadow-sm">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
               <h1 className="text-xl font-bold text-slate-900">OpsDesk sign in</h1>
-              <p className="text-sm text-slate-500">Use your assigned demo account.</p>
+              <p className="text-xs text-slate-500">Select any demo persona for instant 1-click access.</p>
             </div>
           </div>
+
+          {/* 1-Click Demo Persona Access */}
+          <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50/50 p-3.5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-900">
+                <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                Quick Demo Access (1-Click)
+              </span>
+              <span className="text-[11px] font-medium text-blue-700">Password pre-configured</span>
+            </div>
+            <div className="grid gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  disabled={loginLoading}
+                  onClick={() => handleQuickSelect(acc)}
+                  className={`group flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition duration-150 shadow-xs cursor-pointer ${acc.color}`}
+                  title={`Sign in as ${acc.name} (${acc.role})`}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <span className="text-base">{acc.icon}</span>
+                    <div>
+                      <div className="font-semibold text-slate-900 flex items-center gap-1.5">
+                        {acc.role}
+                        <span className="text-[10px] font-normal text-slate-500">({acc.name})</span>
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500">{acc.email}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="hidden sm:inline-block rounded bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200">
+                      {acc.badge}
+                    </span>
+                    <span className="font-bold text-blue-700 group-hover:translate-x-0.5 transition-transform text-xs">
+                      Sign In &rarr;
+                    </span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="relative mb-5">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-slate-400 font-medium">Or enter credentials manually</span>
+            </div>
+          </div>
+
           {authError ? (
             <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
               {authError}
@@ -214,6 +320,7 @@ export const App: React.FC = () => {
               {authNotice}
             </div>
           ) : null}
+
           <form onSubmit={handleLogin} className="space-y-4">
             <label className="block text-sm font-medium text-slate-700">
               Email
@@ -223,7 +330,7 @@ export const App: React.FC = () => {
                 autoComplete="username"
                 value={loginEmail}
                 onChange={(event) => setLoginEmail(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 font-mono"
               />
             </label>
             <label className="block text-sm font-medium text-slate-700">
@@ -234,15 +341,15 @@ export const App: React.FC = () => {
                 autoComplete="current-password"
                 value={loginPassword}
                 onChange={(event) => setLoginPassword(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 font-mono"
               />
             </label>
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60"
+              className="w-full rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60 transition"
             >
-              {loginLoading ? 'Signing in...' : 'Sign in'}
+              {loginLoading ? 'Signing in...' : 'Sign in with credentials'}
             </button>
           </form>
         </section>
