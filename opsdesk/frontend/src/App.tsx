@@ -23,6 +23,14 @@ import {
   Server,
   Sparkles,
   Zap,
+  User,
+  AlertTriangle,
+  Crown,
+  Settings,
+  Building2,
+  Lock,
+  Mail,
+  ChevronRight,
 } from 'lucide-react';
 
 interface HealthInfo {
@@ -49,41 +57,46 @@ const DEMO_ACCOUNTS = [
     role: 'Frontline Agent',
     name: 'Sarah Connor',
     email: 'agent1@opsdesk.example.test',
-    badge: 'Tier-1 Support Queue',
-    color: 'bg-blue-50/70 border-blue-200 text-blue-900 hover:bg-blue-100',
-    icon: '👤',
+    badge: 'Tier-1 Queue',
+    icon: User,
+    iconColor: 'text-blue-600',
+    iconBg: 'bg-blue-50 border-blue-200/80',
   },
   {
     role: 'Emergency Specialist',
     name: 'Carlos Ruiz',
     email: 'em1@opsdesk.example.test',
     badge: 'Disruptions (<24h)',
-    color: 'bg-amber-50/70 border-amber-200 text-amber-900 hover:bg-amber-100',
-    icon: '🚨',
+    icon: AlertTriangle,
+    iconColor: 'text-amber-600',
+    iconBg: 'bg-amber-50 border-amber-200/80',
   },
   {
     role: 'Team Lead',
     name: 'Elena Rostova',
     email: 'lead@opsdesk.example.test',
     badge: 'Supervisor & Save Window',
-    color: 'bg-purple-50/70 border-purple-200 text-purple-900 hover:bg-purple-100',
-    icon: '👑',
+    icon: Crown,
+    iconColor: 'text-indigo-600',
+    iconBg: 'bg-indigo-50 border-indigo-200/80',
   },
   {
     role: 'Operations Admin',
     name: 'Dev Admin',
     email: 'admin@opsdesk.example.test',
     badge: 'System Admin & Config',
-    color: 'bg-emerald-50/70 border-emerald-200 text-emerald-900 hover:bg-emerald-100',
-    icon: '⚙️',
+    icon: Settings,
+    iconColor: 'text-slate-700',
+    iconBg: 'bg-slate-100 border-slate-200',
   },
   {
     role: 'Agency Requester',
     name: 'John Requester',
     email: 'requester@northstar.example.test',
-    badge: 'Agency Portal Self-Service',
-    color: 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-slate-100',
-    icon: '🏢',
+    badge: 'Agency Self-Service',
+    icon: Building2,
+    iconColor: 'text-emerald-600',
+    iconBg: 'bg-emerald-50 border-emerald-200/80',
   },
 ];
 
@@ -247,66 +260,82 @@ export const App: React.FC = () => {
 
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-100/80 px-4 py-8">
-        <section className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xl">
-          <div className="mb-5 flex items-center gap-3">
-            <div className="rounded-xl bg-blue-700 p-2.5 text-white shadow-sm">
+      <main className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-8">
+        <section className="w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/40">
+          {/* Header */}
+          <div className="mb-6 flex items-start gap-3.5 border-b border-slate-100 pb-5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-blue-400 shadow-sm">
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-slate-900">OpsDesk sign in</h1>
-              <p className="text-xs text-slate-500">Select any demo persona for instant 1-click access.</p>
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900">OpsDesk sign in</h1>
+                <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200/60 uppercase tracking-wider">
+                  Enterprise
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Multi-Agency Travel Operations, Trip-Clock Routing & SLA Platform
+              </p>
             </div>
           </div>
 
-          {/* 1-Click Demo Persona Access */}
-          <div className="mb-6 rounded-xl border border-blue-100 bg-blue-50/50 p-3.5">
+          {/* Quick Demo Access - Professional Icon-Based Profiles */}
+          <div className="mb-6">
             <div className="mb-2.5 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-900">
-                <Zap className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
-                Quick Demo Access (1-Click)
-              </span>
-              <span className="text-[11px] font-medium text-blue-700">Password pre-configured</span>
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                <Zap className="h-3.5 w-3.5 text-amber-500" />
+                Instant Demo Access (1-Click)
+              </div>
+              <span className="text-[11px] text-slate-400">Pre-seeded credentials</span>
             </div>
-            <div className="grid gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  disabled={loginLoading}
-                  onClick={() => handleQuickSelect(acc)}
-                  className={`group flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition duration-150 shadow-xs cursor-pointer ${acc.color}`}
-                  title={`Sign in as ${acc.name} (${acc.role})`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-base">{acc.icon}</span>
-                    <div>
-                      <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                        {acc.role}
-                        <span className="text-[10px] font-normal text-slate-500">({acc.name})</span>
+
+            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden bg-white shadow-xs">
+              {DEMO_ACCOUNTS.map((acc) => {
+                const IconComponent = acc.icon;
+                return (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    disabled={loginLoading}
+                    onClick={() => handleQuickSelect(acc)}
+                    className="group flex w-full items-center justify-between p-3 text-left transition hover:bg-slate-50/80 disabled:opacity-50 cursor-pointer"
+                    title={`Sign in as ${acc.name} (${acc.role})`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${acc.iconBg}`}>
+                        <IconComponent className={`h-4 w-4 ${acc.iconColor}`} />
                       </div>
-                      <div className="font-mono text-[11px] text-slate-500">{acc.email}</div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-slate-900">{acc.role}</span>
+                          <span className="text-[11px] text-slate-500 font-normal">({acc.name})</span>
+                        </div>
+                        <div className="font-mono text-[11px] text-slate-400">{acc.email}</div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="hidden sm:inline-block rounded bg-white/90 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200">
-                      {acc.badge}
-                    </span>
-                    <span className="font-bold text-blue-700 group-hover:translate-x-0.5 transition-transform text-xs">
-                      Sign In &rarr;
-                    </span>
-                  </div>
-                </button>
-              ))}
+                    <div className="flex items-center gap-2">
+                      <span className="hidden sm:inline-block rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200/80">
+                        {acc.badge}
+                      </span>
+                      <span className="flex items-center text-xs font-semibold text-blue-600 group-hover:text-blue-700 transition">
+                        Sign In
+                        <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
+          {/* Divider */}
           <div className="relative mb-5">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
+              <div className="w-full border-t border-slate-200/80" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2 text-slate-400 font-medium">Or enter credentials manually</span>
+            <div className="relative flex justify-center text-[11px] uppercase tracking-wider font-semibold">
+              <span className="bg-white px-3 text-slate-400">Or sign in with custom credentials</span>
             </div>
           </div>
 
@@ -321,37 +350,55 @@ export const App: React.FC = () => {
             </div>
           ) : null}
 
+          {/* Manual Credentials Form */}
           <form onSubmit={handleLogin} className="space-y-4">
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-700">
               Email
-              <input
-                type="email"
-                required
-                autoComplete="username"
-                value={loginEmail}
-                onChange={(event) => setLoginEmail(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 font-mono"
-              />
+              <div className="relative mt-1">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <Mail className="h-4 w-4" />
+                </div>
+                <input
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={loginEmail}
+                  onChange={(event) => setLoginEmail(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 font-mono text-slate-900"
+                />
+              </div>
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="block text-xs font-medium text-slate-700">
               Password
-              <input
-                type="password"
-                required
-                autoComplete="current-password"
-                value={loginPassword}
-                onChange={(event) => setLoginPassword(event.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200 font-mono"
-              />
+              <div className="relative mt-1">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                  <Lock className="h-4 w-4" />
+                </div>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={loginPassword}
+                  onChange={(event) => setLoginPassword(event.target.value)}
+                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 font-mono text-slate-900"
+                />
+              </div>
             </label>
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full rounded-lg bg-blue-700 px-4 py-2.5 font-semibold text-white shadow-sm hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60 transition"
+              className="w-full rounded-lg bg-slate-900 py-2.5 font-medium text-sm text-white shadow-sm hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60 transition"
             >
-              {loginLoading ? 'Signing in...' : 'Sign in with credentials'}
+              {loginLoading ? 'Authenticating...' : 'Sign in with credentials'}
             </button>
           </form>
+
+          {/* Footer */}
+          <div className="mt-6 border-t border-slate-100 pt-3 text-center">
+            <p className="text-[10px] tracking-wide text-slate-400 uppercase">
+              Role-Based Access Control &bull; Full Audit Trail &bull; SOC 2 Architecture
+            </p>
+          </div>
         </section>
       </main>
     );
