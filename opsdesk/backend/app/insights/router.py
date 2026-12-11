@@ -24,7 +24,7 @@ router = APIRouter(prefix="/insights", tags=["insights"])
 @router.get("/themes", response_model=InsightsSummaryResponse)
 def get_theme_insights(
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("agent", "escalation_manager", "lead", "admin")),
 ):
     """
     Returns weekly insights summary (OT16):
@@ -37,7 +37,7 @@ def get_theme_insights(
 @router.get("/themes/list", response_model=List[ThemeRead])
 def list_available_themes(
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_roles("agent", "escalation_manager", "lead", "admin")),
 ):
     """Returns all active themes for tagging dropdowns."""
     ensure_default_themes(db)

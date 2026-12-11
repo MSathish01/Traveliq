@@ -5,6 +5,7 @@
   "scripts": {
     "start": "powershell -ExecutionPolicy Bypass -File ./opsdesk/scripts/start.ps1",
     "test": "powershell -ExecutionPolicy Bypass -File ./opsdesk/scripts/test.ps1",
+    "seed": "powershell -Command \"$env:PYTHONPATH='.'; ./opsdesk/backend/.venv/Scripts/python opsdesk/backend/app/core/seed.py\"",
     "dev:backend": "powershell -Command \"$env:PYTHONPATH='.'; ./opsdesk/backend/.venv/Scripts/python -m uvicorn opsdesk.backend.app.main:app --reload --port 8000\"",
     "dev:frontend": "npm run --prefix opsdesk/frontend dev",
     "test:backend": "powershell -Command \"$env:PYTHONPATH='.'; ./opsdesk/backend/.venv/Scripts/pytest opsdesk/backend/tests -v\"",

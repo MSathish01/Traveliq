@@ -90,9 +90,13 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> LoginResponse
 
 
 @auth_router.get("/demo-accounts")
-def list_demo_accounts(db: Session = Depends(get_db)) -> Dict[str, Any]:
+def list_demo_accounts(
+    _user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> Dict[str, Any]:
     """
     Returns seeded synthetic demo accounts grouped by role for the demo switcher (OT20/Section 6).
+    Requires authentication.
     """
     users = db.query(User).filter(User.active.is_(True)).all()
     grouped: Dict[str, List[dict]] = {

@@ -96,7 +96,7 @@ def get_ticket_sla_status(
         raise NotFoundError("Ticket not found.")
 
     if user.role == "requester":
-        if user.agency_id and ticket.agency_id != user.agency_id:
+        if not user.agency_id or ticket.agency_id != user.agency_id:
             raise ForbiddenError("Access forbidden to tickets of other agencies.")
 
     sla = update_ticket_sla(db, ticket)

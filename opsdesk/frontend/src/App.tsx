@@ -507,7 +507,7 @@ export const App: React.FC = () => {
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
             <a
-              href="http://127.0.0.1:8000/docs"
+              href="/docs"
               target="_blank"
               rel="noreferrer"
               className="flex items-center justify-center w-full sm:w-auto rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition"
@@ -709,7 +709,11 @@ export const App: React.FC = () => {
       </div>
 
       {ticketMessage ? (
-        <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <div className={`mb-4 rounded-lg border px-3 py-2 text-sm ${
+          ticketMessage.startsWith('Ticket created') 
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-800' 
+            : 'border-rose-200 bg-rose-50 text-rose-800'
+        }`}>
           {ticketMessage}
         </div>
       ) : null}

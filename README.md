@@ -269,7 +269,7 @@ python -m opsdesk.scripts.measure_results
 ---
 
 ## Deliverable Documents
-- **[DEMO_SCRIPT.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/DEMO_SCRIPT.md)**: 5-minute timed live walkthrough script for evaluators covering Journeys A through E and the Smart Intake moment.
-- **[PRESENTATION_DECK_OUTLINE.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/PRESENTATION_DECK_OUTLINE.md)**: 10-slide prototype round deck outline with speaking notes and metric callouts.
-- **[docs/scaling.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/scaling.md)**: Database scaling, keyset indexing, and event streaming design.
-- **[docs/MEASURED_RESULTS.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/MEASURED_RESULTS.md)**: Detailed benchmark execution log and comparison tables.
+- **[DEMO_SCRIPT.md](./DEMO_SCRIPT.md)**: 5-minute timed live walkthrough script for evaluators covering Journeys A through E and the Smart Intake moment.
+- **[PRESENTATION_DECK_OUTLINE.md](./PRESENTATION_DECK_OUTLINE.md)**: 10-slide prototype round deck outline with speaking notes and metric callouts.
+- **[docs/scaling.md](./docs/scaling.md)**: Database scaling, keyset indexing, and event streaming design.
+- **[docs/MEASURED_RESULTS.md](./docs/MEASURED_RESULTS.md)**: Detailed benchmark execution log and comparison tables.
