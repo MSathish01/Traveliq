@@ -317,8 +317,11 @@ def test_ot25_dashboard_summary_and_demo_accounts(client: TestClient):
     assert "urgent_items" in data
     assert "active_escalations" in data
 
-    # 2. Test Demo Accounts endpoint
-    res_demo = client.get("/api/v1/auth/demo-accounts")
+    # 2. Test Demo Accounts endpoint (now requires authentication for security)
+    res_demo = client.get(
+        "/api/v1/auth/demo-accounts",
+        headers={"Authorization": f"Bearer {token_lead}"},
+    )
     assert res_demo.status_code == 200
     demo_data = res_demo.json()
     assert "accounts" in demo_data
