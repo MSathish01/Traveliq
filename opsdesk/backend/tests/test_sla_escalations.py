@@ -365,3 +365,47 @@ def test_ot14_escalation_workflow_and_manager_return(client: TestClient):
 
     finally:
         cleanup_records(ticket_ids=ticket_ids, user_ids=user_ids, agency_ids=[agency.id])
+
+
+def test_sla_scheduler_job_recalculates_open_tickets():
+    """Phase 2B: Background SLA scheduler job recalculates open tickets cleanly."""
+    from opsdesk.backend.app.sla.scheduler import run_sla_scheduler_once
+
+    reset_simulation_clock()
+    db = SessionLocal()
+    agency = Agency(name=f"Sched Agency {uuid.uuid4().hex[:6]}", region="Europe", country="Spain")
+    db.add(agency)
+    db.commit()
+    db.refresh(agency)
+    agency_id = agency.id
+    req = create_test_user("requester", agency_id)
+
+    ticket = Ticket(
+        ref=f"OPS-SCH-{uuid.uuid4().hex[:6]}",
+        agency_id=agency_id,
+        requester_id=req.id,
+        tboh="TBOH-881122",
+        title="Scheduler verification ticket",
+        description="Verify scheduled SLA recalculation runs cleanly.",
+        priority="urgent",
+        intent="check_in_issue",
+        status="open",
+        queue="triage",
+        region="Europe",
+    )
+    db.add(ticket)
+    db.commit()
+    db.refresh(ticket)
+    ticket_id = ticket.id
+    db.close()
+
+    try:
+        updated_count = run_sla_scheduler_once()
+        assert updated_count >= 1
+        verify_db = SessionLocal()
+        sla_row = verify_db.query(SlaState).filter(SlaState.ticket_id == ticket_id).first()
+        assert sla_row is not None
+        assert sla_row.state in {"on_track", "at_risk", "breached", "paused"}
+        verify_db.close()
+    finally:
+        cleanup_records(ticket_ids=[ticket_id], user_ids=[req.id], agency_ids=[agency_id])

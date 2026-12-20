@@ -14,8 +14,11 @@ import {
   Filter,
   User,
   ShieldAlert,
+  Bell,
+  Calendar,
 } from 'lucide-react';
 import { SlaBadge } from '../sla/SlaBadge';
+import { useTicketChanges } from '../hooks/useTicketChanges';
 
 interface QueuesResponse {
   triage: TicketData[];
@@ -45,6 +48,12 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
   const [search, setSearch] = useState('');
   const [regionFilter, setRegionFilter] = useState('');
   const [intentFilter, setIntentFilter] = useState('');
+
+  // T8: Near-real-time change detection (<5s polling)
+  const {
+    changeCount,
+    acknowledgeChanges,
+  } = useTicketChanges(token, 4000);
 
   const fetchQueues = async () => {
     try {
@@ -96,6 +105,34 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* T8: Real-time Changes Banner */}
+      {changeCount > 0 && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 shadow-sm">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-5 w-5 text-blue-600" />
+              <div>
+                <p className="text-sm font-semibold text-blue-900">
+                  {changeCount} {changeCount === 1 ? 'ticket' : 'tickets'} updated
+                </p>
+                <p className="text-xs text-blue-700">
+                  New changes detected. Refresh to see updates.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                acknowledgeChanges();
+                void fetchQueues();
+              }}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition"
+            >
+              Refresh Now
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Top Header & Controls */}
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -261,6 +298,22 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
                   {ticket.title}
                 </h4>
                 <p className="line-clamp-1 text-xs text-slate-500">{ticket.description}</p>
+                {(ticket.check_in_at || ticket.lcd_at) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    {ticket.check_in_at && (
+                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
+                        <Calendar className="h-3 w-3 text-blue-600" />
+                        Check-in: {new Date(ticket.check_in_at).toLocaleDateString()}
+                      </span>
+                    )}
+                    {ticket.lcd_at && (
+                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 border border-amber-200">
+                        <Calendar className="h-3 w-3 text-amber-600" />
+                        LCD: {new Date(ticket.lcd_at).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between sm:justify-end gap-4 text-xs text-slate-500 sm:text-right pt-2 sm:pt-0 border-t border-slate-100 sm:border-0 shrink-0">

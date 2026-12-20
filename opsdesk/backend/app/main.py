@@ -1,3 +1,4 @@
+import asyncio
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -28,6 +29,8 @@ from opsdesk.backend.app.audit.router import router as audit_router
 from opsdesk.backend.app.admin_config.router import router as admin_config_router
 from opsdesk.backend.app.dashboard.router import router as dashboard_router
 from opsdesk.backend.app.intake.router import router as intake_router
+from opsdesk.backend.app.archival.router import router as archival_router
+from opsdesk.backend.app.sla.scheduler import sla_scheduler_loop
 from opsdesk.backend.app.core.seed import seed_demo_data
 from opsdesk.backend.app.auth_access.dependencies import get_current_user
 from opsdesk.backend.app.core.models import User
@@ -41,7 +44,13 @@ async def lifespan(app: FastAPI):
     if "sqlite" in settings.DATABASE_URL:
         ensure_sqlite_schema()
     logger.info("Database initialized with WAL mode.")
+    scheduler_task = asyncio.create_task(sla_scheduler_loop(60))
     yield
+    scheduler_task.cancel()
+    try:
+        await scheduler_task
+    except asyncio.CancelledError:
+        pass
     logger.info("Shutting down OpsDesk backend.")
 
 
@@ -69,6 +78,7 @@ app.include_router(audit_router, prefix=settings.API_V1_STR, tags=["Audit Log"])
 app.include_router(admin_config_router, prefix=settings.API_V1_STR, tags=["Configuration"])
 app.include_router(dashboard_router, prefix=settings.API_V1_STR, tags=["Dashboard"])
 app.include_router(intake_router, prefix=settings.API_V1_STR, tags=["Smart Intake Gate"])
+app.include_router(archival_router, prefix=settings.API_V1_STR, tags=["Archival"])
 
 # CORS
 app.add_middleware(
@@ -92,6 +102,9 @@ async def add_correlation_and_timing(request: Request, call_next):
     
     response.headers["X-Correlation-ID"] = correlation_id
     response.headers["X-Process-Time-Ms"] = f"{process_time:.2f}"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
 

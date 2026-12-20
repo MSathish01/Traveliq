@@ -175,6 +175,67 @@ TYPICAL_HANDLING_MINUTES: Dict[str, int] = {
 }
 
 
+def get_next_deadline_info(
+    ticket: Ticket,
+    now: Optional[datetime] = None,
+) -> Dict[str, Any]:
+    """
+    Calculate next deadline (earliest of check-in, LCD, or departure).
+    Returns deadline type, datetime, and hours until deadline.
+    
+    Used for T1 requirement: "Next deadline: LCD in 5h" display.
+    """
+    current_time = now or get_current_time()
+    
+    deadlines = []
+    if ticket.check_in_at and ticket.check_in_at > current_time:
+        deadlines.append(("check_in", ticket.check_in_at))
+    if ticket.lcd_at and ticket.lcd_at > current_time:
+        deadlines.append(("lcd", ticket.lcd_at))
+    # Note: departure field not in current model, but keep logic for future
+    
+    if not deadlines:
+        # All dates are in the past or not set
+        return {
+            "has_deadline": False,
+            "deadline_type": None,
+            "deadline_at": None,
+            "hours_until": 0,
+            "display_text": "No upcoming deadline"
+        }
+    
+    # Get earliest deadline
+    deadline_type, deadline_at = min(deadlines, key=lambda x: x[1])
+    hours_until = round((deadline_at - current_time).total_seconds() / 3600.0, 1)
+    
+    # Format display text
+    deadline_labels = {
+        "check_in": "Check-in",
+        "lcd": "LCD",
+        "departure": "Departure"
+    }
+    label = deadline_labels.get(deadline_type, deadline_type.replace("_", " ").title())
+    
+    if hours_until < 1:
+        time_text = f"{int(hours_until * 60)}m"
+    elif hours_until < 24:
+        time_text = f"{hours_until:.1f}h"
+    elif hours_until < 168:  # < 7 days
+        days = hours_until / 24
+        time_text = f"{days:.1f} days"
+    else:
+        days = int(hours_until / 24)
+        time_text = f"{days} days"
+    
+    return {
+        "has_deadline": True,
+        "deadline_type": deadline_type,
+        "deadline_at": deadline_at.isoformat(),
+        "hours_until": hours_until,
+        "display_text": f"{label} in {time_text}"
+    }
+
+
 def compute_trip_clock_urgency(
     db: Session,
     ticket: Ticket,

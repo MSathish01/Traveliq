@@ -9,10 +9,12 @@ import {
   ArrowRight,
   RotateCcw,
   Calendar,
+  Bell,
 } from 'lucide-react';
 import { SimulationClockWidget } from '../sla/SimulationClockWidget';
 import { SlaBadge } from '../sla/SlaBadge';
 import { LoadingSpinner } from '../foundation/LoadingSpinner';
+import { useTicketChanges } from '../hooks/useTicketChanges';
 
 interface SlaTicketSummary {
   ticket_id: string;
@@ -74,14 +76,26 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [slaTickets, setSlaTickets] = useState<SlaTicketSummary[]>([]);
   const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
+  const [workload, setWorkload] = useState<
+    Array<{
+      id: string;
+      name: string;
+      availability: string;
+      capacity: number;
+      active_tickets: number;
+      utilization_pct: number;
+      regions: string[];
+    }>
+  >([]);
   const [recalculating, setRecalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { changeCount, acknowledgeChanges } = useTicketChanges(token, 4000);
 
   const fetchData = async () => {
     try {
       setLoading(true);
       setError(null);
-      const [slaRes, escRes, sumRes] = await Promise.all([
+      const [slaRes, escRes, sumRes, wlRes] = await Promise.all([
         fetch('/api/v1/sla/tickets', {
           headers: { Authorization: `Bearer ${token}` },
         }),
@@ -89,6 +103,9 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
           headers: { Authorization: `Bearer ${token}` },
         }),
         fetch('/api/v1/dashboard/summary', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/v1/routing/workload', {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
@@ -102,6 +119,10 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
         setEscalations(Array.isArray(d) ? d : d?.escalations || d?.items || []);
       }
       if (sumRes.ok) setSummary(await sumRes.json());
+      if (wlRes.ok) {
+        const w = await wlRes.json();
+        setWorkload(Array.isArray(w) ? w : []);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching dashboard data');
     } finally {
@@ -156,6 +177,26 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {changeCount > 0 && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-blue-900 font-semibold">
+            <Bell className="h-4 w-4 text-blue-600" />
+            <span>
+              {changeCount} new ticket/SLA {changeCount === 1 ? 'update' : 'updates'} detected
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              acknowledgeChanges();
+              void fetchData();
+            }}
+            className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            Refresh Now
+          </button>
+        </div>
+      )}
       {/* Top Banner / Actions */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -407,6 +448,66 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
                       )}
                     </div>
                   ))}
+              </div>
+            )}
+          </div>
+
+          {/* Agent Workload & Capacity Panel (Phase 2D) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h3 className="text-base font-bold text-slate-900 mb-3 flex items-center justify-between">
+              <span>Agent Workload &amp; Capacity</span>
+              <span className="text-xs font-normal text-slate-500">
+                {workload.length} active agents
+              </span>
+            </h3>
+            {workload.length === 0 ? (
+              <p className="text-xs text-slate-500 p-4 text-center">
+                No agent workload records available.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {workload.map((agent) => (
+                  <div
+                    key={agent.id}
+                    className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-xs font-semibold text-slate-900">{agent.name}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {(agent.regions || []).join(', ') || 'Global'}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                          agent.availability === 'online' || agent.availability === 'active'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {agent.availability}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-600">
+                      <span>
+                        Load: <strong>{agent.active_tickets}</strong> / {agent.capacity}
+                      </span>
+                      <span className="font-mono">{agent.utilization_pct}%</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          agent.utilization_pct >= 80
+                            ? 'bg-rose-600'
+                            : agent.utilization_pct >= 50
+                            ? 'bg-amber-500'
+                            : 'bg-blue-600'
+                        }`}
+                        style={{ width: `${Math.min(100, agent.utilization_pct)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             )}
           </div>

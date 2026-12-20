@@ -178,6 +178,53 @@ def update_agent_availability(
     }
 
 
+@router.get("/workload")
+def get_agent_workload(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("agent", "escalation_manager", "lead", "admin")),
+) -> List[Dict[str, Any]]:
+    """Returns real-time agent workload and capacity utilization computed from the database."""
+    from sqlalchemy import func
+
+    agents = (
+        db.query(User)
+        .filter(User.role == "agent", User.active == True)
+        .order_by(User.name.asc())
+        .all()
+    )
+    counts_rows = (
+        db.query(Ticket.owner_id, func.count(Ticket.id))
+        .filter(
+            Ticket.owner_id.isnot(None),
+            Ticket.status.notin_(["resolved", "closed"]),
+            Ticket.archived == False,
+        )
+        .group_by(Ticket.owner_id)
+        .all()
+    )
+    load_by_agent = {owner_id: cnt for owner_id, cnt in counts_rows}
+
+    result: List[Dict[str, Any]] = []
+    for agent in agents:
+        active_tickets = load_by_agent.get(agent.id, 0)
+        cap = agent.capacity or 1
+        utilization_pct = round(min(100.0, (active_tickets / cap) * 100.0), 1)
+        result.append(
+            {
+                "id": agent.id,
+                "name": agent.name,
+                "email": agent.email,
+                "regions": agent.regions or [],
+                "skills": agent.skills or [],
+                "availability": agent.availability,
+                "capacity": agent.capacity,
+                "active_tickets": active_tickets,
+                "utilization_pct": utilization_pct,
+            }
+        )
+    return result
+
+
 # -------------------------------------------------------------
 # Queues Endpoints (OT08 - 5 Queue Views)
 # -------------------------------------------------------------
@@ -198,7 +245,11 @@ def get_all_queues(
     5. linked_cases: tickets having at least one link
     All queues ordered by priority (urgent -> high -> normal -> low), then created_at ASC.
     """
-    base_query = db.query(Ticket).filter(Ticket.status != "closed", Ticket.intake_status != "held")
+    base_query = db.query(Ticket).filter(
+        Ticket.status != "closed",
+        Ticket.intake_status != "held",
+        Ticket.archived == False,  # T9: exclude archived tickets from hot queues
+    )
 
     # 1. Triage Queue (unassigned)
     triage_tickets = (

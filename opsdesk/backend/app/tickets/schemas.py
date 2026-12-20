@@ -76,6 +76,9 @@ class TicketRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     closed_at: datetime | None
+    # T9: Archival fields
+    archived: bool = False
+    archived_at: datetime | None = None
 
 
 class TicketLinkRead(BaseModel):

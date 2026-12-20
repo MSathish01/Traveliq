@@ -355,3 +355,55 @@ def test_ot08_five_queue_views_and_priority_sorting(client):
 
     # Cleanup
     cleanup_records(ticket_ids=[t1["id"], t2["id"], t3["id"], t4["id"]], user_ids=[agent.id, other_agent.id], agency_ids=[agency.id])
+
+
+def test_agent_workload_view_and_isolation(client):
+    """Phase 2D: Agent workload endpoint returns DB-computed active loads and blocks requesters."""
+    db = SessionLocal()
+    agency = Agency(name=f"Workload Agency {uuid.uuid4().hex[:6]}", region="Europe", country="UK")
+    db.add(agency)
+    db.commit()
+    db.refresh(agency)
+    db.close()
+
+    lead = create_test_user("lead", agency.id)
+    requester = create_test_user("requester", agency.id)
+    agent = create_test_user("agent", agency.id, regions=["Europe"], skills=["refund"], availability="online", capacity=5)
+
+    lead_token = client.post("/api/v1/auth/login", json={"email": lead.email, "password": "test-password-123"}).json()["access_token"]
+    req_token = client.post("/api/v1/auth/login", json={"email": requester.email, "password": "test-password-123"}).json()["access_token"]
+
+    # Requester must be forbidden
+    forbidden = client.get("/api/v1/routing/workload", headers={"Authorization": f"Bearer {req_token}"})
+    assert forbidden.status_code == 403
+
+    # Create a ticket assigned to the agent
+    t = client.post(
+        "/api/v1/tickets",
+        json={
+            "agency_id": agency.id,
+            "tboh": "TBOH-770001",
+            "title": "Workload check ticket",
+            "description": "Verify active load increments for assigned agent.",
+            "priority": "normal",
+            "intent": "refund",
+            "region": "Europe",
+        },
+        headers={"Authorization": f"Bearer {lead_token}"},
+    ).json()
+    client.post(
+        f"/api/v1/tickets/{t['id']}/assign",
+        json={"owner_id": agent.id, "reason": "Manual workload test assignment"},
+        headers={"Authorization": f"Bearer {lead_token}"},
+    )
+
+    res = client.get("/api/v1/routing/workload", headers={"Authorization": f"Bearer {lead_token}"})
+    assert res.status_code == 200, res.text
+    rows = res.json()
+    matched = [r for r in rows if r["id"] == agent.id]
+    assert len(matched) == 1
+    assert matched[0]["active_tickets"] >= 1
+    assert matched[0]["capacity"] == 5
+    assert matched[0]["utilization_pct"] >= 20.0
+
+    cleanup_records(ticket_ids=[t["id"]], user_ids=[lead.id, requester.id, agent.id], agency_ids=[agency.id])

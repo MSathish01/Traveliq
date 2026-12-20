@@ -19,6 +19,7 @@ import { SlaBadge } from '../sla/SlaBadge';
 import { EscalateTicketDialog } from '../sla/EscalateTicketDialog';
 import { TripClockUrgencyCard } from './TripClockUrgencyCard';
 import { CaseMemoryCard } from './CaseMemoryCard';
+import { NextDeadlineCard } from './NextDeadlineCard';
 
 export interface TicketData {
   id: string;
@@ -50,6 +51,13 @@ export interface TicketData {
     agency_tier_pts?: number;
     hours_to_checkin?: number | null;
     hours_to_lcd?: number | null;
+  };
+  next_deadline?: {
+    has_deadline: boolean;
+    deadline_type: string | null;
+    deadline_at: string | null;
+    hours_until: number;
+    display_text: string;
   };
   save_window_active?: boolean;
   save_window_breach_minutes?: number | null;
@@ -651,6 +659,15 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
             saveWindowActive={ticket.save_window_active}
             saveWindowBreachMinutes={ticket.save_window_breach_minutes}
             onEscalateClick={() => setShowEscalateModal(true)}
+          />
+
+          {/* T1: Next Deadline Card - Travel Deadlines */}
+          <NextDeadlineCard
+            checkInAt={ticket.check_in_at}
+            lcdAt={ticket.lcd_at}
+            nextDeadline={ticket.next_deadline}
+            urgencyScore={ticket.urgency_score}
+            urgencyBreakdown={ticket.urgency_breakdown}
           />
 
           {/* Linked Cases Panel */}

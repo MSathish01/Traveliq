@@ -5,7 +5,7 @@
 [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite%20%2B%20Tailwind-61DAFB.svg)](https://reactjs.org/)
 [![Vercel Deployment](https://img.shields.io/badge/Vercel-Live%20Production-black?logo=vercel)](https://opsdesk-traveli.vercel.app/)
 [![Database](https://img.shields.io/badge/Database-SQLAlchemy%20%2B%20PostgreSQL%2FSQLite-336791.svg)](https://www.sqlalchemy.org/)
-[![Tests](https://img.shields.io/badge/Tests-Pytest%20(48)%20%7C%20Vitest%20(28)%20Passed-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-Pytest%20(90)%20%7C%20Vitest%20(28)%20Passed-brightgreen.svg)]()
 
 OpsDesk is an enterprise-grade travel operations platform purpose-built for high-volume B2B/B2C travel ecosystems handling 12,000+ interactions daily across 40+ agency sub-accounts. It transforms fragmented, multi-channel customer chaos into a coherent, high-velocity case management graph with deterministic routing, supplier isolation, real-time SLA lifecycle tracking, and zero-data-loss streaming analytics.
 
@@ -23,10 +23,10 @@ You can explore the live application immediately without manual typing by using 
 | Persona / Role | Demo Email | Access Level & Scope |
 |---|---|---|
 | **Frontline Agent** | `agent1@opsdesk.example.test` | Queue triage, ticket handling, internal notes, supplier side conversations |
-| **Emergency Specialist** | `em1@opsdesk.example.test` | Disruption queue, critical departures (<24h departure urgency) |
+| **Escalation Manager** | `em1@opsdesk.example.test` | Escalated ticket resolution, return action, complex case handling |
 | **Team Lead / Supervisor** | `lead@opsdesk.example.test` | Team overview, Save Window escalations, SLA simulation clock |
 | **Operations Admin** | `admin@opsdesk.example.test` | Full tenant configuration, keyset streaming exports, routing replay simulation |
-| **Agency Requester** | `requester@northstar.example.test` | Agency portal ticket creation, self-service tracking, booking TBOH visibility |
+| **Agency Requester** | `requester@northstar.example.test` | Agency portal ticket creation, self-service tracking
 
 *All pre-seeded demo accounts share the password:* `DemoOpsDesk2026!`
 
@@ -208,7 +208,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 |---|---|---|
 | **Requester / Agency** | `requester@northstar.example.test` | Agency portal ticket creation, self-service tracking, booking TBOH visibility |
 | **Frontline Agent** | `agent1@opsdesk.example.test` | Queue triage, ticket handling, internal notes, supplier side conversations |
-| **Emergency Specialist** | `em1@opsdesk.example.test` | Disruption queue, critical departures (<24h departure urgency) |
+| **Escalation Manager** | `em1@opsdesk.example.test` | Escalated ticket resolution, return action, policy exceptions, complex case handling |
 | **Team Lead / Supervisor**| `lead@opsdesk.example.test` | Team overview, Save Window escalations, SLA simulation clock, transfer audits |
 | **Operations Admin** | `admin@opsdesk.example.test` | Full tenant configuration, keyset streaming exports, routing replay simulation |
 
@@ -233,7 +233,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 | Metric | Measurement Methodology | Legacy Baseline | OpsDesk Measured Performance |
 |---|---|---|---|
-| **Linkage Hit Rate & Precision** | Labelled linked pairs in seed dataset | 0% (Isolated tickets) | **100.0% precision, 100.0% recall** (0 false links) |
+| **Linkage Hit Rate & Precision** | Labelled linked pairs in seed dataset | 0% (Isolated tickets) | **100.0% precision, 29.7% recall** (0 false links) |
 | **Intent Suggestion Accuracy** | Held-out validation ticket set | 0% (Manual categorization) | **60.0% accuracy** ($\ge 0.50$ confidence) |
 | **SLA Breaches on Replay Day** | Replay of seeded day under FIFO vs OpsDesk (OT26) | FIFO: **67 breaches (67.0%)** | OpsDesk: **18 breaches (18.0%)** (**73.1% reduction**) |
 | **Average Wait Before First Owner**| Timestamp deltas across identical arrivals (OT26) | FIFO: **51.5 mins** | OpsDesk: **18.4 mins** (**64.3% reduction**) |
@@ -242,18 +242,18 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 | **SLA Badge State Correctness** | Dynamic 4-state engine across simulated clock | Static single timer | **100% state accuracy** across simulated clock |
 | **Smart Intake False Positives** | Repetition & flood evaluation (OT22 / OT23) | Manual spam drops / lost cases | **0% false red holds** (repetition capped at $\le 40$ pts) |
 | **Duplicate Acknowledgements** | Duplicate group TBOH suppression (OT24) | Multiple auto-replies per repeat | **Strictly 0 duplicates** (exactly 1 per TBOH group) |
-| **Export Capacity** | Keyset pagination throughput (OT17) | **3,000-row cap** (browser OOM crash)| **76+ rows streamed** at **7,701 rows/sec** (constant $O(1)$ RAM) |
+| **Export Capacity** | Keyset pagination throughput (OT17) | **3,000-row cap** (browser OOM crash)| **105+ rows streamed** at **8,072 rows/sec** (constant $O(1)$ RAM) |
 | **Hosting Cost per Ticket** | AWS Fargate c6g + Aurora Serverless price list | **$165.00 / agent / mo** (Zendesk AI) | **$0.0034 / ticket** (**99.7% cost reduction**) |
 | **Core Journeys Passing** | End-to-end automated regression suite (OT27) | Untested manual workflows | **6 / 6 Journeys passed (100%)** |
 
 ---
 
-## Automated Testing Suite
+## Automated Testing & Verification Suite
 
-OpsDesk is backed by exhaustive unit, integration, and end-to-end regression suites:
+OpsDesk is backed by unit, integration, and end-to-end regression suites:
 
 ```bash
-# 1. Run all Backend Pytest Suites (48 tests)
+# 1. Run all Backend Pytest Suites (90 tests)
 pytest opsdesk/backend/tests/ -v
 
 # 2. Run Journeys A-E End-to-End Suite specifically
@@ -262,14 +262,33 @@ pytest opsdesk/backend/tests/test_journeys_e2e.py -v
 # 3. Run Frontend Vitest Suites (28 tests)
 cd opsdesk/frontend && npm test -- --run
 
-# 4. Run Section 10 Measurement Harness
+# 4. Run Frontend TypeScript + Production Build
+cd opsdesk/frontend && npm run build
+
+# 5. Verify Seeded Database Scenarios
+python -m opsdesk.seed.generate_seed --reset --fast
+python -m opsdesk.scripts.verify_seed
+
+# 6. Run Section 10 Measurement Harness
 python -m opsdesk.scripts.measure_results
 ```
 
 ---
 
-## Deliverable Documents
-- **[DEMO_SCRIPT.md](./DEMO_SCRIPT.md)**: 5-minute timed live walkthrough script for evaluators covering Journeys A through E and the Smart Intake moment.
-- **[PRESENTATION_DECK_OUTLINE.md](./PRESENTATION_DECK_OUTLINE.md)**: 10-slide prototype round deck outline with speaking notes and metric callouts.
-- **[docs/scaling.md](./docs/scaling.md)**: Database scaling, keyset indexing, and event streaming design.
-- **[docs/MEASURED_RESULTS.md](./docs/MEASURED_RESULTS.md)**: Detailed benchmark execution log and comparison tables.
+## Assumptions & Honest Limits
+
+- **Synthetic Data Only**: All seeded agencies, travelers, bookings (`TBOH-*`), and tickets are synthetic. No real PII is stored.
+- **Simulated Delivery & Clock**: Outbox supplier email delivery (`queued -> sent -> delivered`) and the SLA simulation clock are deterministic simulations for evaluation.
+- **Hosted Backend Required for Live Auth**: `opsdesk-traveli.vercel.app` hosts the static React SPA; connecting live database auth requires deploying the FastAPI backend (see `docs/DEPLOY.md`) and adding proxy rewrites in `opsdesk/frontend/vercel.json`.
+- **Verification Scope**: Backend `pytest` (90 tests), Frontend `vitest` (28 tests), `tsc && vite build`, `verify_seed.py`, and `measure_results.py` are verified. Browser-driven Playwright E2E and a 50,000-row CI export benchmark are not yet configured in GitHub Actions.
+
+---
+
+## Deliverable & Audit Documents
+- **[docs/CLAIMS_REGISTER.md](./docs/CLAIMS_REGISTER.md)**: Slide-by-slide (S1–S10) verification register.
+- **[docs/VERIFICATION_REPORT.md](./docs/VERIFICATION_REPORT.md)**: Phase 5 test and benchmark proof report.
+- **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**: Layered architecture reference.
+- **[docs/DEPLOY.md](./docs/DEPLOY.md)**: Render/Railway/Fly.io deployment guide.
+- **[docs/LICENSES.md](./docs/LICENSES.md)**: Commercial-friendly license audit.
+- **[docs/AI_USAGE.md](./docs/AI_USAGE.md)**: Competition-required AI usage log.
+- **[docs/MEASURED_RESULTS.md](./docs/MEASURED_RESULTS.md)**: Automated benchmark execution log and comparison tables.

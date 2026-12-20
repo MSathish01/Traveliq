@@ -12,6 +12,7 @@ import { ReportsView } from './reports/ReportsView';
 import { AuditView } from './admin/AuditView';
 import { ConfigView } from './admin/ConfigView';
 import { UsersAdminView } from './admin/UsersAdminView';
+import { ArchiveView } from './admin/ArchiveView';
 import { IntakeReviewView } from './intake/IntakeReviewView';
 import { ForbiddenView } from './system/SystemViews';
 import {
@@ -167,13 +168,12 @@ export const App: React.FC = () => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setHealth(data);
-    } catch {
-      setHealth({
-        status: 'ok',
-        app: 'OpsDesk (Live Preview)',
-        version: '0.1.0',
-        database: 'SQLite (InMemory Preview)',
-      });
+    } catch (healthError) {
+      setError(
+        healthError instanceof Error
+          ? `Backend unavailable: ${healthError.message}`
+          : 'Backend unavailable',
+      );
     } finally {
       setLoading(false);
     }
@@ -183,24 +183,6 @@ export const App: React.FC = () => {
     if (!token) {
       setSessionLoading(false);
       return;
-    }
-
-    if (token.startsWith('demo-token-')) {
-      const roleFromToken = token.replace('demo-token-', '');
-      const matched = DEMO_ACCOUNTS.find((a) => a.role === roleFromToken);
-      if (matched) {
-        setUser({
-          id: `demo-${matched.role}`,
-          email: matched.email,
-          name: matched.name,
-          role: matched.role,
-          agency_id: matched.role === 'requester' ? 'agency-northstar' : null,
-          regions: ['South-East Asia', 'Europe', 'Americas', 'Middle East'],
-          active: true,
-        });
-        setSessionLoading(false);
-        return;
-      }
     }
 
     fetch('/api/v1/auth/me', {
@@ -229,76 +211,35 @@ export const App: React.FC = () => {
     setAuthError(null);
     setAuthNotice(null);
     try {
-      let data: any = null;
-      let networkSuccess = false;
+      const response = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: emailToUse, password: passwordToUse }),
+      });
 
-      try {
-        const response = await fetch('/api/v1/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: emailToUse, password: passwordToUse }),
-        });
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await response.json() : null;
 
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          data = await response.json();
-        }
-
-        if (response.ok && data?.access_token) {
-          networkSuccess = true;
-          window.sessionStorage.setItem(TOKEN_KEY, data.access_token);
-          setUser(data.user);
-          setToken(data.access_token);
-          setLoginPassword('');
-          const roleToView: Record<string, string> = {
-            agent: 'queues',
-            escalation_manager: 'escalations',
-            lead: 'insights',
-            admin: 'config',
-            requester: 'my-tickets',
-          };
-          setActiveView(roleToView[data.user.role] || 'home');
-          return;
-        }
-
-        if (data?.error?.message) {
-          throw new Error(data.error.message);
-        }
-      } catch (fetchErr) {
-        if (fetchErr instanceof Error && data?.error?.message) {
-          throw fetchErr;
-        }
-      }
-
-      if (!networkSuccess) {
-        // Fallback for live Vercel deployments where backend is not yet hosted
-        const matchedDemo = DEMO_ACCOUNTS.find(
-          (a) => a.email.toLowerCase() === emailToUse.trim().toLowerCase(),
-        );
-
-        if (matchedDemo) {
-          const mockUser: AuthenticatedUser = {
-            id: `demo-${matchedDemo.role}`,
-            email: matchedDemo.email,
-            name: matchedDemo.name,
-            role: matchedDemo.role,
-            agency_id: matchedDemo.role === 'requester' ? 'agency-northstar' : null,
-            regions: ['South-East Asia', 'Europe', 'Americas', 'Middle East'],
-            active: true,
-          };
-          const mockToken = `demo-token-${matchedDemo.role}`;
-          window.sessionStorage.setItem(TOKEN_KEY, mockToken);
-          setUser(mockUser);
-          setToken(mockToken);
-          setLoginPassword('');
-          setActiveView(matchedDemo.defaultView);
-          return;
-        }
-
+      if (!response.ok || !data?.access_token) {
         throw new Error(
-          'Backend service unavailable. To preview the live interface, please click any of the 1-Click Demo Personas above.'
+          data?.error?.message ??
+            data?.detail ??
+            `Sign in failed (HTTP ${response.status}). Ensure the OpsDesk backend is running.`,
         );
       }
+
+      window.sessionStorage.setItem(TOKEN_KEY, data.access_token);
+      setUser(data.user);
+      setToken(data.access_token);
+      setLoginPassword('');
+      const roleToView: Record<string, string> = {
+        agent: 'queues',
+        escalation_manager: 'escalations',
+        lead: 'insights',
+        admin: 'config',
+        requester: 'my-tickets',
+      };
+      setActiveView(roleToView[data.user.role] || 'home');
     } catch (loginError) {
       setAuthError(loginError instanceof Error ? loginError.message : 'Sign in failed');
     } finally {
@@ -315,7 +256,6 @@ export const App: React.FC = () => {
   const handleQuickSelect = (account: (typeof DEMO_ACCOUNTS)[0]) => {
     setLoginEmail(account.email);
     setLoginPassword('DemoOpsDesk2026!');
-    setActiveView(account.defaultView);
     void executeLogin(account.email, 'DemoOpsDesk2026!');
   };
 
@@ -973,6 +913,13 @@ export const App: React.FC = () => {
     return <UsersAdminView token={token!} />;
   };
 
+  const renderArchiveView = () => {
+    if (!['lead', 'admin'].includes(user!.role)) {
+      return <ForbiddenView onBack={() => setActiveView('home')} message="Only Leads and Admins may access archive management." />;
+    }
+    return <ArchiveView token={token!} />;
+  };
+
   let content;
   switch (activeView) {
     case 'new-ticket':
@@ -1005,6 +952,9 @@ export const App: React.FC = () => {
       break;
     case 'users':
       content = renderUsersView();
+      break;
+    case 'archive':
+      content = renderArchiveView();
       break;
     default:
       content = renderHomeView();

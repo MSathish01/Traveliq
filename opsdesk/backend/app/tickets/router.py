@@ -59,8 +59,14 @@ def _ticket_payload(ticket: Ticket, db: Session | None = None) -> dict:
             if owner:
                 data["owner_name"] = owner.name
         from opsdesk.backend.app.insights.service import get_ticket_themes
+        from opsdesk.backend.app.sla.service import get_next_deadline_info
+        
         applied_themes = get_ticket_themes(db, ticket.id)
         data["themes"] = [t.name for t in applied_themes]
+        
+        # T1: Add next deadline information
+        next_deadline = get_next_deadline_info(ticket)
+        data["next_deadline"] = next_deadline
     return data
 
 
@@ -103,6 +109,7 @@ def list_tickets(
     owner_id: Optional[str] = None,
     agency_id: Optional[str] = None,
     tboh: Optional[str] = None,
+    include_archived: bool = Query(False, description="T9: include archived tickets in results"),
     limit: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
@@ -118,6 +125,13 @@ def list_tickets(
             query = query.filter(Ticket.agency_id == agency_id)
         elif user.agency_id:
             query = query.filter(Ticket.agency_id == user.agency_id)
+
+    # T9: exclude archived by default; staff can opt-in
+    if not include_archived:
+        query = query.filter(Ticket.archived == False)
+    # Requesters can never see archived tickets
+    if user.role == "requester":
+        query = query.filter(Ticket.archived == False)
 
     if status:
         query = query.filter(Ticket.status == status)
@@ -262,7 +276,51 @@ def create_ticket(
     return _ticket_payload(ticket, db)
 
 
-@router.get("/{ticket_id}", response_model=TicketRead)
+@router.get("/changes")
+def get_ticket_changes(
+    updated_since: Optional[str] = Query(None, description="ISO datetime to check for changes since"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """
+    T8: Near-real-time change detection endpoint.
+
+    Returns count and IDs of tickets changed since the given timestamp.
+    Used for polling-based real-time updates without fetching full ticket data.
+    """
+    if updated_since:
+        try:
+            since_dt = datetime.fromisoformat(updated_since.replace('Z', '+00:00'))
+            since_dt = since_dt.replace(tzinfo=None)
+        except (ValueError, AttributeError):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid datetime format. Use ISO format: 2026-12-16T10:30:00"
+            )
+    else:
+        from datetime import timedelta
+        since_dt = utcnow() - timedelta(seconds=30)
+
+    query = db.query(Ticket).filter(Ticket.updated_at > since_dt)
+
+    if user.role == "requester":
+        if not user.agency_id:
+            raise ForbiddenError("Requester must belong to an agency")
+        query = query.filter(Ticket.agency_id == user.agency_id)
+    # Agents/lead/admin see everything accessible to them
+
+    changed_tickets = query.order_by(Ticket.updated_at.desc()).all()
+    ticket_ids = [t.id for t in changed_tickets]
+
+    return {
+        "count": len(ticket_ids),
+        "ticket_ids": ticket_ids,
+        "timestamp": utcnow().isoformat(),
+        "updated_since": since_dt.isoformat()
+    }
+
+
+@router.get("/{ticket_id}")
 def get_ticket(
     ticket_id: str,
     db: Session = Depends(get_db),

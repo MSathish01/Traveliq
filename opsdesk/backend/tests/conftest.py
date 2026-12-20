@@ -22,7 +22,7 @@ from opsdesk.backend.app.main import app
 from opsdesk.backend.app.core.config import settings
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="function")
 def client():
     with TestClient(app) as test_client:
         yield test_client

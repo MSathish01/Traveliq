@@ -50,6 +50,7 @@ export const CaseMemoryCard: React.FC<CaseMemoryCardProps> = ({
   const [memoryMatches, setMemoryMatches] = useState<CaseMemoryMatch[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  const [showSources, setShowSources] = useState<boolean>(true);
 
   const fetchData = useCallback(async () => {
     try {
@@ -128,14 +129,24 @@ export const CaseMemoryCard: React.FC<CaseMemoryCardProps> = ({
             {story?.narrative ? (
               <div className="space-y-3">
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed font-sans">
-                  <div className="flex items-center space-x-1.5 text-indigo-700 font-bold mb-1 uppercase tracking-wider text-[11px]">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Factual Case Summary</span>
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center space-x-1.5 text-indigo-700 font-bold uppercase tracking-wider text-[11px]">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Factual Case Summary</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowSources((prev) => !prev)}
+                      className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 underline"
+                    >
+                      {showSources ? 'Hide Sources' : 'Show Sources'}
+                    </button>
                   </div>
                   {story.narrative}
                 </div>
 
-                {/* Milestones timeline */}
+                {/* Milestones timeline (DB Sources) */}
+                {showSources && (
                 <div className="mt-3 space-y-2">
                   <div className="text-[11px] font-bold uppercase text-slate-400 tracking-wider">
                     Milestone Ledger ({story.milestones.length})
@@ -157,6 +168,7 @@ export const CaseMemoryCard: React.FC<CaseMemoryCardProps> = ({
                     ))}
                   </div>
                 </div>
+                )}
               </div>
             ) : (
               <div className="py-4 text-center text-xs text-slate-500">

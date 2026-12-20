@@ -540,6 +540,61 @@ def seed(db: Session, password: str) -> None:
         )
         db.add(t_save)
 
+    # Seed tickets covering all check-in / LCD distance buckets (24h-72h, 72h-7d, >7d)
+    bucket_rows = [
+        (
+            "OPS-DIST-48H",
+            "TBOH-710048",
+            "Pre-arrival room configuration request (48h)",
+            "Guest requests twin beds and airport transfer confirmation 48h prior to arrival.",
+            "high",
+            "amendment",
+            now + timedelta(hours=48),
+            now + timedelta(hours=36),
+        ),
+        (
+            "OPS-DIST-5D",
+            "TBOH-710120",
+            "Free-cancellation deadline verification (5 days)",
+            "Agency requesting written LCD confirmation before supplier penalty window begins.",
+            "normal",
+            "cancellation",
+            now + timedelta(days=7),
+            now + timedelta(days=5),
+        ),
+        (
+            "OPS-DIST-14D",
+            "TBOH-710336",
+            "Long-range group booking invoice query (14 days)",
+            "Agency accounting checking payment schedule two weeks ahead of check-in.",
+            "low",
+            "payment_issue",
+            now + timedelta(days=14),
+            now + timedelta(days=10),
+        ),
+    ]
+    if ns_agency and ns_req:
+        for ref, tboh, title, desc, prio, intent_val, ci_dt, lcd_dt in bucket_rows:
+            if db.query(Ticket).filter(Ticket.ref == ref).one_or_none() is None:
+                t_bucket = Ticket(
+                    ref=ref,
+                    agency_id=ns_agency.id,
+                    requester_id=ns_req.id,
+                    tboh=tboh,
+                    title=title,
+                    description=desc,
+                    priority=prio,
+                    intent=intent_val,
+                    status="open",
+                    queue="triage",
+                    region="North America",
+                    check_in_at=ci_dt,
+                    lcd_at=lcd_dt,
+                )
+                db.add(t_bucket)
+                db.flush()
+                auto_tag_ticket_themes(db, t_bucket)
+
     # Initialize SLA for all tickets
     for ticket in db.query(Ticket).all():
         try:
@@ -576,7 +631,78 @@ def seed(db: Session, password: str) -> None:
             metadata_json={"synthetic": True},
         )
     )
+
+    # T9: Seed old closed tickets eligible for archival (> 90 days old)
+    _seed_old_closed_tickets(db)
+
     db.commit()
+
+
+def _seed_old_closed_tickets(db: Session) -> None:
+    """
+    T9: Seed old closed tickets to demonstrate archival.
+
+    Creates synthetic tickets closed > 90 days ago so the admin can run
+    "Run Archive Now" and immediately see results in the demo.
+    """
+    agency = db.query(Agency).filter(Agency.name == "Northstar Travel").first()
+    requester = db.query(User).filter(User.role == "requester").first()
+    if not agency or not requester:
+        return
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    old_tickets_data = [
+        ("OPS-OLD-001", "TBOH-800001", "Refund processed: booking Oct 2026", "refund",    "low",    100),
+        ("OPS-OLD-002", "TBOH-800002", "Hotel voucher confirmed Oct 2026",   "voucher_confirmation", "normal", 95),
+        ("OPS-OLD-003", "TBOH-800003", "Cancellation completed Sep 2026",    "cancellation", "normal", 110),
+        ("OPS-OLD-004", "TBOH-800004", "Amendment done Sep 2026",            "amendment",  "low",    120),
+        ("OPS-OLD-005", "TBOH-800005", "Payment reconciled Aug 2026",        "payment_issue", "low",  150),
+    ]
+
+    for ref, tboh, title, intent, priority, days_ago in old_tickets_data:
+        if db.query(Ticket).filter(Ticket.ref == ref).one_or_none() is not None:
+            continue
+
+        closed_dt = now - timedelta(days=days_ago)
+        created_dt = closed_dt - timedelta(days=3)
+
+        ticket = Ticket(
+            ref=ref,
+            agency_id=agency.id,
+            requester_id=requester.id,
+            tboh=tboh,
+            title=title,
+            description=f"Synthetic old closed ticket for archival demo. Created {days_ago} days ago.",
+            priority=priority,
+            intent=intent,
+            status="closed",
+            queue="closed",
+            region="North America",
+            source="web_form",
+            intake_status="cleared",
+            intake_color="green",
+            intake_reasons=[],
+            urgency_score=0,
+            urgency_breakdown={},
+            save_window_active=False,
+            ack_sent=True,
+            created_at=created_dt,
+            updated_at=closed_dt,
+            closed_at=closed_dt,
+            archived=False,   # eligible but not yet archived
+            archived_at=None,
+        )
+        db.add(ticket)
+        db.flush()
+
+        db.add(TimelineEvent(
+            ticket_id=ticket.id,
+            actor_id=requester.id,
+            type="ticket.created",
+            summary="Ticket created (old — seeded for archival demo)",
+            metadata_json={"seeded": True, "days_ago": days_ago},
+        ))
 
 
 def seed_bulk_tickets(db: Session, count: int = 3500) -> None:

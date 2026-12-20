@@ -48,6 +48,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       { id: 'users', label: 'Users & Demo Personas', icon: Users, roles: ['lead', 'admin'] },
       { id: 'config', label: 'System Configuration', icon: Settings, roles: ['lead', 'admin'] },
       { id: 'audit', label: 'Audit Trail', icon: ShieldCheck, roles: ['lead', 'admin'] },
+      { id: 'archive', label: 'Archive Management', icon: LifeBuoy, roles: ['lead', 'admin'] },
     ],
     [],
   );

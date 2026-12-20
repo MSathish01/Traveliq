@@ -42,6 +42,10 @@ jobs:
         working-directory: opsdesk/frontend
         run: npm ci
 
+      - name: Build Frontend (TypeScript + Vite)
+        working-directory: opsdesk/frontend
+        run: npm run build
+
       - name: Run Frontend Tests
         working-directory: opsdesk/frontend
         run: npm run test

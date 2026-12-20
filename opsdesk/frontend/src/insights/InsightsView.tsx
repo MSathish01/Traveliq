@@ -67,6 +67,7 @@ export const InsightsView: React.FC<InsightsViewProps> = ({
   onSelectTicket,
 }) => {
   const [data, setData] = useState<InsightsData | null>(null);
+  const [urgencyMix, setUrgencyMix] = useState<Record<string, number> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [expandedThemes, setExpandedThemes] = useState<Record<string, boolean>>({});
@@ -125,12 +126,23 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
     try {
       setLoading(true);
       setError(null);
-      const res = await fetch('/api/v1/insights/themes', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const [res, sumRes] = await Promise.all([
+        fetch('/api/v1/insights/themes', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/v1/dashboard/summary', {
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => null),
+      ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}: Failed to load insights`);
       const json = await res.json();
       setData(json);
+      if (sumRes && sumRes.ok) {
+        const sumJson = await sumRes.json();
+        if (sumJson?.priority_breakdown) {
+          setUrgencyMix(sumJson.priority_breakdown);
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error fetching theme insights');
     } finally {
@@ -254,6 +266,92 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
         </div>
       </div>
 
+      {/* Visual Charts: Tickets by Theme & Urgency Mix (S9) */}
+      <div className="grid gap-4 md:grid-cols-2" data-testid="insights-charts">
+        {/* Tickets by Theme Bar Chart */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="text-sm font-bold text-slate-800 mb-3">Tickets by Theme (This Week)</h3>
+          {themes.length === 0 ? (
+            <p className="text-xs text-slate-400 py-6 text-center">No theme data available.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {(() => {
+                const maxCount = Math.max(1, ...themes.map((t) => t.count_this_week));
+                return themes.slice(0, 6).map((t) => {
+                  const pct = Math.round((t.count_this_week / maxCount) * 100);
+                  return (
+                    <div key={t.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate-700 capitalize truncate pr-2">
+                          {t.name.replace(/_/g, ' ')}:
+                        </span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          {t.count_this_week}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-blue-600 transition-all"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+
+        {/* Urgency & Priority Mix Chart */}
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="text-sm font-bold text-slate-800 mb-3">Urgency &amp; Priority Mix</h3>
+          {!urgencyMix ? (
+            <p className="text-xs text-slate-400 py-6 text-center">
+              Priority distribution computed from active operational queue.
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {(() => {
+                const entries = ['urgent', 'high', 'normal', 'low'].map((k) => ({
+                  key: k,
+                  count: urgencyMix[k] ?? 0,
+                }));
+                const total = Math.max(
+                  1,
+                  entries.reduce((acc, e) => acc + e.count, 0),
+                );
+                const colorMap: Record<string, string> = {
+                  urgent: 'bg-rose-600',
+                  high: 'bg-amber-500',
+                  normal: 'bg-blue-600',
+                  low: 'bg-slate-400',
+                };
+                return entries.map((e) => {
+                  const pct = Math.round((e.count / total) * 100);
+                  return (
+                    <div key={e.key} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium text-slate-700 capitalize">{e.key}</span>
+                        <span className="font-mono font-semibold text-slate-900">
+                          {e.count} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${colorMap[e.key] || 'bg-blue-600'}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* Themes List / Breakdown Table */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200 bg-slate-50/70 px-5 py-3.5">
@@ -280,11 +378,10 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
                       </span>
                       {theme.percent_change !== 0 && (
                         <span
-                          className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                            isTrendingUp
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}
+                          className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[10px] font-bold ${isTrendingUp
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-emerald-100 text-emerald-800'
+                            }`}
                         >
                           {isTrendingUp ? (
                             <TrendingUp className="h-3 w-3" />

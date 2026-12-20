@@ -42,6 +42,9 @@ if settings.DATABASE_URL.startswith("sqlite"):
                 "intake_reasons": "JSON DEFAULT '[]'",
                 "ack_sent": "BOOLEAN DEFAULT 0",
                 "ack_skipped_reason": "VARCHAR(100)",
+                # T9: Archival fields
+                "archived": "BOOLEAN DEFAULT 0 NOT NULL",
+                "archived_at": "DATETIME",
             }.items():
                 if column_name not in existing:
                     with engine.begin() as connection:

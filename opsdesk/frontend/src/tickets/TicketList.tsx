@@ -3,7 +3,8 @@ import { StatusBadge } from '../foundation/StatusBadge';
 import { LoadingSpinner } from '../foundation/LoadingSpinner';
 import { EmptyState } from '../foundation/EmptyState';
 import { TicketData } from './TicketDetailView';
-import { Plus, RefreshCw, Search, Filter } from 'lucide-react';
+import { Plus, RefreshCw, Search, Filter, Bell } from 'lucide-react';
+import { useTicketChanges } from '../hooks/useTicketChanges';
 
 interface TicketListProps {
   token: string;
@@ -22,6 +23,7 @@ export const TicketList: React.FC<TicketListProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const { changeCount, acknowledgeChanges } = useTicketChanges(token, 4000);
 
   const fetchTickets = async () => {
     try {
@@ -56,6 +58,26 @@ export const TicketList: React.FC<TicketListProps> = ({
 
   return (
     <div className="space-y-4">
+      {changeCount > 0 && (
+        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3.5 shadow-sm flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-blue-900 font-semibold">
+            <Bell className="h-4 w-4 text-blue-600" />
+            <span>
+              {changeCount} {changeCount === 1 ? 'ticket' : 'tickets'} updated in real time
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              acknowledgeChanges();
+              void fetchTickets();
+            }}
+            className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+          >
+            Refresh Now
+          </button>
+        </div>
+      )}
       {/* Controls */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 items-center gap-2">
