@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://your-backend-url/api/$1"
+      "destination": "https://opsdesk-backend-b2hr.onrender.com/api/$1"
     },
     {
       "source": "/health",
-      "destination": "https://your-backend-url/health"
+      "destination": "https://opsdesk-backend-b2hr.onrender.com/health"
     },
     {
       "source": "/(.*)",
