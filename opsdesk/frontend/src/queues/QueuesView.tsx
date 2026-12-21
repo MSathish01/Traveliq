@@ -134,12 +134,12 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
       )}
 
       {/* Top Header & Controls */}
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="ops-card p-5 space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">Operational Queues</h2>
-            <p className="text-xs text-slate-500">
-              Deterministic routing feeds prioritized by trip clock & operational urgency (Urgent &gt; High &gt; Normal &gt; Low).
+            <h2 className="text-2xl font-semibold text-ink-primary tracking-tight">Operational queues</h2>
+            <p className="text-[13px] text-ink-secondary">
+              Priority-weighted routing feeds ordered by trip clock and urgency.
             </p>
           </div>
 
@@ -147,34 +147,26 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
             <button
               onClick={() => void fetchQueues()}
               title="Refresh queue feeds"
-              className="rounded-lg border border-slate-300 p-2 text-slate-600 hover:bg-slate-50"
+              className="ops-btn-secondary px-2.5"
             >
               <RefreshCw className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* 5 Queue Tabs (OT08) */}
-        <div className="flex overflow-x-auto border-b border-slate-200 gap-1.5 sm:gap-2 pb-0.5">
+        {/* 5 Queue Tabs */}
+        <div className="flex overflow-x-auto border-b border-app-border gap-1.5 sm:gap-2">
           {tabLabels.map(({ key, label, icon: Icon, count }) => {
             const isActive = activeTab === key;
             return (
               <button
                 key={key}
                 onClick={() => setActiveTab(key)}
-                className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2 text-xs font-semibold transition ${
-                  isActive
-                    ? 'border-blue-600 text-blue-700'
-                    : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700'
-                }`}
+                className={`ops-tab ${isActive ? 'ops-tab-active' : ''}`}
               >
-                <Icon className={`h-4 w-4 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
+                <Icon className={`h-4 w-4 ${isActive ? 'text-accent' : 'text-ink-muted'}`} />
                 <span>{label}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    isActive ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
+                <span className="text-xs font-normal text-ink-muted tabular-nums">
                   {count}
                 </span>
               </button>
@@ -258,79 +250,87 @@ export const QueuesView: React.FC<QueuesViewProps> = ({
           />
         </div>
       ) : (
-        <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-          {filteredList.map((ticket) => (
-            <div
-              key={ticket.id}
-              onClick={() => onSelectTicket(ticket.id)}
-              className="group flex cursor-pointer flex-col gap-3 p-4 transition hover:bg-blue-50/50 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-1 min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                  <span className="font-mono text-sm font-bold text-blue-700 group-hover:underline">
-                    {ticket.ref}
-                  </span>
-                  <StatusBadge status={ticket.status} size="sm" />
-                  <span
-                    className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      ticket.priority === 'urgent'
-                        ? 'bg-rose-100 text-rose-800'
-                        : ticket.priority === 'high'
-                        ? 'bg-amber-100 text-amber-800'
-                        : ticket.priority === 'normal'
-                        ? 'bg-blue-100 text-blue-800'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    {ticket.priority}
-                  </span>
-                  <span className="text-xs font-medium capitalize text-slate-600">
-                    {ticket.intent.replace(/_/g, ' ')}
-                  </span>
-                  {ticket.sla_state && (
-                    <SlaBadge
-                      state={ticket.sla_state}
-                      timeRemainingMinutes={ticket.sla_time_remaining_minutes}
-                    />
-                  )}
-                </div>
-                <h4 className="text-sm font-semibold text-slate-900 group-hover:text-blue-900">
-                  {ticket.title}
-                </h4>
-                <p className="line-clamp-1 text-xs text-slate-500">{ticket.description}</p>
-                {(ticket.check_in_at || ticket.lcd_at) && (
-                  <div className="flex flex-wrap items-center gap-2 pt-1">
+        <div className="divide-y divide-app-border overflow-hidden ops-card">
+          {filteredList.map((ticket) => {
+            const regionLabel =
+              !ticket.region || ticket.region.toLowerCase() === 'unknown'
+                ? 'No region'
+                : ticket.region;
+            const priorityClass =
+              ticket.priority === 'urgent'
+                ? 'bg-semantic-danger-bg text-semantic-danger-text'
+                : ticket.priority === 'high'
+                ? 'bg-semantic-warning-bg text-semantic-warning-text'
+                : ticket.priority === 'normal'
+                ? 'bg-semantic-info-bg text-semantic-info-text'
+                : 'bg-semantic-neutral-bg text-semantic-neutral-text';
+
+            return (
+              <div
+                key={ticket.id}
+                onClick={() => onSelectTicket(ticket.id)}
+                className="group flex cursor-pointer flex-col gap-3 px-4 py-3 transition hover:bg-app-bg sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1 min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
+                      {ticket.ref}
+                    </span>
+                    <h4 className="text-sm font-medium text-ink-primary group-hover:text-accent transition-colors">
+                      {ticket.title}
+                    </h4>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                    <span className="line-clamp-1 max-w-xl">{ticket.description}</span>
+                    <span className="text-ink-muted">&middot;</span>
+                    <span className="capitalize text-ink-muted">
+                      {ticket.intent.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
+                    <StatusBadge status={ticket.status} size="sm" />
+                    <span className={`rounded-control px-2 py-0.5 text-xs font-medium capitalize ${priorityClass}`}>
+                      {ticket.priority}
+                    </span>
+                    {ticket.sla_state && (
+                      <SlaBadge
+                        state={ticket.sla_state}
+                        timeRemainingMinutes={ticket.sla_time_remaining_minutes}
+                      />
+                    )}
                     {ticket.check_in_at && (
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-700 border border-slate-200">
-                        <Calendar className="h-3 w-3 text-blue-600" />
-                        Check-in: {new Date(ticket.check_in_at).toLocaleDateString()}
+                      <span className="inline-flex items-center gap-1 text-xs text-ink-secondary tabular-nums">
+                        <Calendar className="h-3.5 w-3.5 text-ink-muted" />
+                        Check-in {new Date(ticket.check_in_at).toLocaleDateString()}
                       </span>
                     )}
                     {ticket.lcd_at && (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-800 border border-amber-200">
-                        <Calendar className="h-3 w-3 text-amber-600" />
-                        LCD: {new Date(ticket.lcd_at).toLocaleDateString()}
+                      <span className="inline-flex items-center gap-1 text-xs text-ink-secondary tabular-nums">
+                        <Calendar className="h-3.5 w-3.5 text-ink-muted" />
+                        LCD {new Date(ticket.lcd_at).toLocaleDateString()}
                       </span>
                     )}
                   </div>
-                )}
-              </div>
+                </div>
 
-              <div className="flex items-center justify-between sm:justify-end gap-4 text-xs text-slate-500 sm:text-right pt-2 sm:pt-0 border-t border-slate-100 sm:border-0 shrink-0">
-                <div>
-                  <div className="flex items-center sm:justify-end gap-1 font-mono text-[11px] text-slate-700">
-                    <span>{ticket.tboh}</span>
-                    <span className="text-slate-400">•</span>
-                    <span>{ticket.region}</span>
-                  </div>
-                  <div className="mt-0.5 flex items-center sm:justify-end gap-1.5 text-[11px] text-slate-500">
-                    <User className="h-3 w-3 text-slate-400" />
-                    <span>{(ticket as any).owner_name || 'Unassigned'}</span>
+                <div className="flex items-center justify-between sm:justify-end gap-4 text-xs text-ink-secondary sm:text-right pt-2 sm:pt-0 border-t border-app-border sm:border-0 shrink-0 tabular-nums">
+                  <div>
+                    <div className="flex items-center sm:justify-end gap-1.5 font-mono text-xs text-ink-primary">
+                      <span>{ticket.tboh}</span>
+                      <span className="text-ink-muted">&middot;</span>
+                      <span className={regionLabel === 'No region' ? 'font-sans text-ink-muted' : 'font-sans text-ink-secondary'}>
+                        {regionLabel}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 flex items-center sm:justify-end gap-1.5 text-xs text-ink-muted">
+                      <User className="h-3.5 w-3.5 text-ink-muted" />
+                      <span>{(ticket as any).owner_name || 'Unassigned'}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

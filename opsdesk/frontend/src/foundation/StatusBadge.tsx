@@ -1,14 +1,8 @@
 import React from 'react';
 import {
-  Sparkles,
-  CircleDot,
-  Clock,
-  AlertTriangle,
+  AlertCircle,
   CheckCircle2,
-  Archive,
-  Flame,
-  ShieldCheck,
-  AlertCircle
+  AlertTriangle,
 } from 'lucide-react';
 
 export type TicketStatus = 'new' | 'open' | 'pending' | 'escalated' | 'resolved' | 'closed';
@@ -23,62 +17,62 @@ interface StatusBadgeProps {
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
   const normStatus = status.toLowerCase();
 
-  const getStyleAndIcon = () => {
+  const getStyleAndDot = () => {
     switch (normStatus) {
       case 'new':
         return {
-          bg: 'bg-blue-50 text-blue-700 border-blue-200',
+          container: 'bg-semantic-info-bg text-semantic-info-text',
+          dot: 'bg-semantic-info-text',
           label: 'New',
-          icon: <Sparkles className="w-3.5 h-3.5 mr-1 text-blue-600" />
         };
       case 'open':
         return {
-          bg: 'bg-teal-50 text-teal-700 border-teal-200',
+          container: 'bg-semantic-info-bg text-semantic-info-text',
+          dot: 'bg-semantic-info-text',
           label: 'Open',
-          icon: <CircleDot className="w-3.5 h-3.5 mr-1 text-teal-600" />
         };
       case 'pending':
         return {
-          bg: 'bg-amber-50 text-amber-700 border-amber-200',
+          container: 'bg-semantic-warning-bg text-semantic-warning-text',
+          dot: 'bg-semantic-warning-text',
           label: 'Pending',
-          icon: <Clock className="w-3.5 h-3.5 mr-1 text-amber-600" />
         };
       case 'escalated':
         return {
-          bg: 'bg-red-50 text-red-700 border-red-200',
+          container: 'bg-semantic-danger-bg text-semantic-danger-text',
+          dot: 'bg-semantic-danger-text',
           label: 'Escalated',
-          icon: <AlertTriangle className="w-3.5 h-3.5 mr-1 text-red-600" />
         };
       case 'resolved':
         return {
-          bg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          container: 'bg-semantic-success-bg text-semantic-success-text',
+          dot: 'bg-semantic-success-text',
           label: 'Resolved',
-          icon: <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
         };
       case 'closed':
         return {
-          bg: 'bg-slate-100 text-slate-700 border-slate-200',
+          container: 'bg-semantic-neutral-bg text-semantic-neutral-text',
+          dot: 'bg-semantic-neutral-text',
           label: 'Closed',
-          icon: <Archive className="w-3.5 h-3.5 mr-1 text-slate-600" />
         };
       default:
         return {
-          bg: 'bg-gray-100 text-gray-700 border-gray-200',
+          container: 'bg-semantic-neutral-bg text-semantic-neutral-text',
+          dot: 'bg-semantic-neutral-text',
           label: status,
-          icon: <CircleDot className="w-3.5 h-3.5 mr-1 text-gray-500" />
         };
     }
   };
 
-  const { bg, label, icon } = getStyleAndIcon();
-  const paddingClass = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs';
+  const { container, dot, label } = getStyleAndDot();
+  const sizeClass = size === 'sm' ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-0.5 text-xs';
 
   return (
     <span
-      className={`inline-flex items-center font-medium rounded-full border ${bg} ${paddingClass}`}
+      className={`inline-flex items-center gap-1.5 font-medium rounded-control ${container} ${sizeClass}`}
       data-testid="status-badge"
     >
-      {icon}
+      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dot}`} aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -88,23 +82,23 @@ export const SlaBadge: React.FC<{ slaState: SlaStatus | string }> = ({ slaState 
   switch (slaState.toLowerCase()) {
     case 'on_track':
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <ShieldCheck className="w-3.5 h-3.5 mr-1 text-emerald-600" />
-          On Track
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-semantic-success-text">
+          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <span>On Track</span>
         </span>
       );
     case 'at_risk':
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
-          <AlertCircle className="w-3.5 h-3.5 mr-1 text-amber-600" />
-          At Risk
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-semantic-warning-text">
+          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+          <span>At Risk</span>
         </span>
       );
     case 'breached':
       return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-rose-50 text-rose-800 border border-rose-300">
-          <Flame className="w-3.5 h-3.5 mr-1 text-rose-600" />
-          Breached
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-semantic-danger-text">
+          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+          <span>Breached</span>
         </span>
       );
     default:

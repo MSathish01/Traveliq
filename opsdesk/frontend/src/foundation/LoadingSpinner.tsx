@@ -7,23 +7,23 @@ interface LoadingSpinnerProps {
 }
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
-  label = 'Loading OpsDesk data...',
+  label = 'Loading...',
   size = 'md',
 }) => {
   const sizeClasses = {
     sm: 'w-4 h-4',
-    md: 'w-6 h-6',
-    lg: 'w-8 h-8',
+    md: 'w-5 h-5',
+    lg: 'w-7 h-7',
   };
 
   return (
     <div
       role="status"
-      className="flex flex-col items-center justify-center p-8 space-y-3"
+      className="flex flex-col items-center justify-center p-8 space-y-2"
       data-testid="loading-spinner"
     >
-      <Loader2 className={`${sizeClasses[size]} animate-spin text-blue-600`} />
-      {label && <p className="text-sm font-medium text-slate-500">{label}</p>}
+      <Loader2 className={`${sizeClasses[size]} animate-spin text-accent`} />
+      {label && <p className="text-[13px] font-medium text-ink-secondary">{label}</p>}
       <span className="sr-only">Loading</span>
     </div>
   );

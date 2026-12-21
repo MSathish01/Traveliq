@@ -56,45 +56,51 @@ export const AppShell: React.FC<AppShellProps> = ({
   const visibleNavItems = navItems.filter((item) => item.roles.includes(activeRole));
 
   return (
-    <div className="flex h-screen bg-[#F7F9FC] text-[#172033] overflow-hidden">
+    <div className="flex h-screen bg-app-bg text-ink-primary overflow-hidden">
       {/* Mobile Drawer Backdrop */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs md:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-slate-900/30 md:hidden transition-opacity"
           onClick={() => setMobileMenuOpen(false)}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar (Responsive Slide-Over on Mobile, Persistent on Desktop) */}
+      {/* Sidebar (Light Theme: White Surface + 1px Right Border) */}
       <aside
         className={[
-          'fixed inset-y-0 left-0 z-50 w-72 bg-[#111827] text-slate-300 flex flex-col justify-between border-r border-slate-800/80 transition-transform duration-200 ease-in-out md:static md:w-64 md:translate-x-0 shrink-0',
-          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full md:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 w-72 bg-app-surface text-ink-secondary flex flex-col justify-between border-r border-app-border transition-transform duration-200 ease-in-out md:static md:w-64 md:translate-x-0 shrink-0',
+          mobileMenuOpen ? 'translate-x-0 shadow-md' : '-translate-x-full md:translate-x-0',
         ].join(' ')}
       >
         <div className="overflow-y-auto">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+          <div className="flex items-center justify-between px-4 py-4 border-b border-app-border">
             <div className="flex items-center space-x-3">
-              <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-                <Compass className="w-5 h-5 text-white" />
+              <div className="w-8 h-8 rounded-control bg-accent-tint border border-app-border-strong flex items-center justify-center text-accent">
+                <Compass className="w-4 h-4" />
               </div>
               <div>
-                <h1 className="text-base font-bold text-white tracking-wide">OpsDesk</h1>
-                <p className="text-[11px] text-slate-400">Travel Ops & SLA Engine</p>
+                <h1 className="text-sm font-semibold text-ink-primary tracking-tight">OpsDesk</h1>
+                <p className="text-[11px] text-ink-muted">Travel operations</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="md:hidden p-1.5 rounded-control text-ink-muted hover:text-ink-primary hover:bg-app-subtle transition"
               aria-label="Close navigation menu"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <nav className="px-3 py-4 space-y-1" aria-label="Sidebar navigation">
+          <div className="px-4 pt-4 pb-1">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+              Workspace
+            </span>
+          </div>
+
+          <nav className="px-3 py-2 space-y-1" aria-label="Sidebar navigation">
             {visibleNavItems.map(({ id, label, icon: Icon }) => {
               const isActive = activeView === id;
               return (
@@ -107,16 +113,16 @@ export const AppShell: React.FC<AppShellProps> = ({
                   }}
                   aria-current={isActive ? 'page' : undefined}
                   className={[
-                    'flex w-full items-center rounded-lg px-3 py-2.5 text-xs font-medium transition-all group cursor-pointer',
+                    'flex w-full items-center rounded-control px-3 py-2 text-[13px] transition-colors group cursor-pointer',
                     isActive
-                      ? 'bg-blue-600/15 text-blue-400 font-semibold border-l-2 border-blue-500 pl-2.5'
-                      : 'text-slate-400 hover:text-white hover:bg-white/5',
+                      ? 'bg-accent-tint text-accent font-semibold border-l-2 border-accent pl-2.5'
+                      : 'text-ink-secondary font-medium hover:text-ink-primary hover:bg-app-subtle',
                   ].join(' ')}
                 >
                   <Icon
                     className={[
                       'mr-3 h-4 w-4 shrink-0 transition-colors',
-                      isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200',
+                      isActive ? 'text-accent' : 'text-ink-muted group-hover:text-ink-primary',
                     ].join(' ')}
                   />
                   <span>{label}</span>
@@ -126,26 +132,29 @@ export const AppShell: React.FC<AppShellProps> = ({
           </nav>
         </div>
 
-        <div className="p-4 border-t border-slate-800/80 bg-slate-950/40">
-          <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-              Authenticated Session
+        <div className="p-4 border-t border-app-border bg-app-bg/60">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-medium text-ink-muted">
+              Signed in
             </span>
-            <Shield className="w-3.5 h-3.5 text-blue-400" />
+            <Shield className="w-3.5 h-3.5 text-ink-muted" />
           </div>
-          <div className="text-xs font-semibold text-white truncate">{userName}</div>
-          <div className="capitalize text-[11px] text-slate-400">{(activeRole || '').replace(/_/g, ' ')}</div>
-          <div className="mt-3 flex items-center justify-between pt-2 border-t border-slate-800/60">
-            <div className="flex items-center text-[11px] text-slate-400">
-              <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
-              <span>v0.1.0 (Prod)</span>
+          <div className="text-[13px] font-semibold text-ink-primary truncate">{userName}</div>
+          <div className="capitalize text-xs text-ink-secondary">{(activeRole || '').replace(/_/g, ' ')}</div>
+          <p className="mt-2 text-[11px] text-ink-muted">
+            Demo environment &middot; synthetic data
+          </p>
+          <div className="mt-2.5 flex items-center justify-between pt-2.5 border-t border-app-border">
+            <div className="flex items-center text-[11px] text-ink-muted">
+              <LifeBuoy className="w-3.5 h-3.5 mr-1.5 text-ink-muted" />
+              <span>Prototype build</span>
             </div>
             <button
               type="button"
               onClick={onLogout}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-rose-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-semantic-danger-text transition-colors cursor-pointer"
             >
-              <LogOut className="w-3 h-3" />
+              <LogOut className="w-3.5 h-3.5" />
               Sign out
             </button>
           </div>
@@ -153,38 +162,38 @@ export const AppShell: React.FC<AppShellProps> = ({
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Top Header */}
-        <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-6 md:px-8 flex items-center justify-between shadow-2xs shrink-0">
+        {/* Top Header: White Surface, 1px Bottom Border, No Shadow */}
+        <header className="h-14 bg-app-surface border-b border-app-border px-4 sm:px-6 md:px-8 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-2 sm:space-x-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 -ml-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+              className="md:hidden p-2 -ml-1.5 rounded-control text-ink-secondary hover:text-ink-primary hover:bg-app-subtle transition cursor-pointer"
               aria-label="Open navigation menu"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <span className="hidden sm:inline text-xs font-medium text-slate-500 shrink-0">Active Workspace:</span>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200/70 capitalize truncate">
+            <span className="hidden sm:inline text-xs font-medium text-ink-muted shrink-0">Workspace</span>
+            <span className="px-2 py-0.5 rounded-control text-xs font-medium bg-accent-tint text-accent capitalize truncate">
               {(activeRole || '').replace(/_/g, ' ')}
             </span>
           </div>
-          <div className="flex items-center space-x-2.5 sm:space-x-4 shrink-0">
-            <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200/70">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5" />
-              Operational Online
+          <div className="flex items-center space-x-3 shrink-0">
+            <span className="hidden sm:inline-flex items-center text-xs text-ink-secondary">
+              <span className="w-2 h-2 rounded-full bg-semantic-success-text mr-1.5" />
+              Demo environment
             </span>
-            <span className="sm:hidden flex items-center" title="Operational Online">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100" />
+            <span className="sm:hidden flex items-center" title="Demo environment">
+              <span className="w-2 h-2 rounded-full bg-semantic-success-text" />
             </span>
-            <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center font-bold text-xs text-slate-700">
+            <div className="w-8 h-8 rounded-full bg-app-subtle border border-app-border flex items-center justify-center font-semibold text-xs text-ink-primary">
               {userName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || 'OP'}
             </div>
           </div>
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-[#F7F9FC]">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-app-bg">
           <div className="mx-auto max-w-7xl space-y-6">{children}</div>
         </main>
       </div>

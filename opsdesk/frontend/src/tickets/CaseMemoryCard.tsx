@@ -96,12 +96,12 @@ export const CaseMemoryCard: React.FC<CaseMemoryCardProps> = ({
           onClick={() => setActiveTab('story')}
           className={`flex items-center space-x-1.5 pb-2.5 text-xs font-semibold border-b-2 transition ${
             activeTab === 'story'
-              ? 'border-indigo-600 text-indigo-700'
-              : 'border-transparent text-slate-500 hover:text-slate-700'
+              ? 'border-accent text-accent'
+              : 'border-transparent text-ink-secondary hover:text-ink-primary'
           }`}
         >
           <History className="w-4 h-4" />
-          <span>Story So Far (OT28)</span>
+          <span>Story so far</span>
         </button>
 
         <button
@@ -179,8 +179,8 @@ export const CaseMemoryCard: React.FC<CaseMemoryCardProps> = ({
         ) : (
           /* Case Memory Matches (OT28: reworded repeats in same agency) */
           <div>
-            <p className="text-xs text-slate-500 mb-3">
-              OT28: Scans agency history for reworded repeat inquiries using token overlap and intent clusters.
+            <p className="text-xs text-ink-secondary mb-3">
+              Scans agency history for reworded repeat inquiries using token overlap and intent clusters.
             </p>
 
             {memoryMatches.length === 0 ? (

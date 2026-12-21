@@ -226,15 +226,15 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-xl font-bold text-slate-900">Themes &amp; Operational Insights</h2>
-          <p className="text-xs text-slate-500">
-            Automated theme extraction, week-over-week trends, agency impact, and product backlog links (OT16).
+          <h2 className="text-2xl font-semibold text-ink-primary tracking-tight">Themes &amp; operational insights</h2>
+          <p className="text-[13px] text-ink-secondary">
+            Theme extraction, week-over-week trends, agency impact, and backlog links.
           </p>
         </div>
         <button
           onClick={fetchInsights}
           title="Refresh insights"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+          className="ops-btn-secondary"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Refresh
@@ -266,13 +266,13 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
         </div>
       </div>
 
-      {/* Visual Charts: Tickets by Theme & Urgency Mix (S9) */}
+      {/* Visual Charts: Tickets by Theme & Urgency Mix */}
       <div className="grid gap-4 md:grid-cols-2" data-testid="insights-charts">
         {/* Tickets by Theme Bar Chart */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-800 mb-3">Tickets by Theme (This Week)</h3>
+        <div className="ops-card p-5">
+          <h3 className="text-sm font-semibold text-ink-primary mb-3">Tickets by theme (this week)</h3>
           {themes.length === 0 ? (
-            <p className="text-xs text-slate-400 py-6 text-center">No theme data available.</p>
+            <p className="text-xs text-ink-muted py-6 text-center">No theme data available.</p>
           ) : (
             <div className="space-y-2.5">
               {(() => {
@@ -282,16 +282,16 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
                   return (
                     <div key={t.id} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-700 capitalize truncate pr-2">
-                          {t.name.replace(/_/g, ' ')}:
+                        <span className="font-medium text-ink-secondary capitalize truncate pr-2">
+                          {t.name.replace(/_/g, ' ')} ({t.count_this_week})
                         </span>
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="font-mono font-medium text-ink-primary tabular-nums">
                           {t.count_this_week}
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-app-subtle overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-blue-600 transition-all"
+                          className="h-full rounded-full bg-accent transition-all"
                           style={{ width: `${pct}%` }}
                         />
                       </div>
@@ -304,10 +304,10 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
         </div>
 
         {/* Urgency & Priority Mix Chart */}
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h3 className="text-sm font-bold text-slate-800 mb-3">Urgency &amp; Priority Mix</h3>
+        <div className="ops-card p-5">
+          <h3 className="text-sm font-semibold text-ink-primary mb-3">Urgency &amp; priority mix</h3>
           {!urgencyMix ? (
-            <p className="text-xs text-slate-400 py-6 text-center">
+            <p className="text-xs text-ink-muted py-6 text-center">
               Priority distribution computed from active operational queue.
             </p>
           ) : (
@@ -322,24 +322,24 @@ ${backlogDraft.sample_tickets.map((t) => `- ${t.ref} (${t.priority}): ${t.title}
                   entries.reduce((acc, e) => acc + e.count, 0),
                 );
                 const colorMap: Record<string, string> = {
-                  urgent: 'bg-rose-600',
-                  high: 'bg-amber-500',
-                  normal: 'bg-blue-600',
-                  low: 'bg-slate-400',
+                  urgent: 'bg-semantic-danger-text',
+                  high: 'bg-semantic-warning-text',
+                  normal: 'bg-accent',
+                  low: 'bg-ink-muted',
                 };
                 return entries.map((e) => {
                   const pct = Math.round((e.count / total) * 100);
                   return (
                     <div key={e.key} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-slate-700 capitalize">{e.key}</span>
-                        <span className="font-mono font-semibold text-slate-900">
+                        <span className="font-medium text-ink-secondary capitalize">{e.key}</span>
+                        <span className="font-mono font-medium text-ink-primary tabular-nums">
                           {e.count} ({pct}%)
                         </span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-app-subtle overflow-hidden">
                         <div
-                          className={`h-full rounded-full ${colorMap[e.key] || 'bg-blue-600'}`}
+                          className={`h-full rounded-full ${colorMap[e.key] || 'bg-accent'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>

@@ -210,11 +210,14 @@ export const App: React.FC = () => {
     setLoginLoading(true);
     setAuthError(null);
     setAuthNotice(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
     try {
       const response = await fetch('/api/v1/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: emailToUse, password: passwordToUse }),
+        signal: controller.signal,
       });
 
       const contentType = response.headers.get('content-type') || '';
@@ -241,8 +244,13 @@ export const App: React.FC = () => {
       };
       setActiveView(roleToView[data.user.role] || 'home');
     } catch (loginError) {
-      setAuthError(loginError instanceof Error ? loginError.message : 'Sign in failed');
+      if (loginError instanceof DOMException && loginError.name === 'AbortError') {
+        setAuthError('Sign in timed out. Ensure the OpsDesk backend is running on port 8000.');
+      } else {
+        setAuthError(loginError instanceof Error ? loginError.message : 'Sign in failed');
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setLoginLoading(false);
       setSessionLoading(false);
     }
@@ -287,37 +295,32 @@ export const App: React.FC = () => {
 
   if (!user) {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-slate-50 px-3 sm:px-4 py-6 sm:py-8">
-        <section className="w-full max-w-xl rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-8 shadow-xl shadow-slate-200/40">
+      <main className="min-h-screen flex items-center justify-center bg-app-bg px-3 sm:px-4 py-6 sm:py-8">
+        <section className="w-full max-w-xl rounded-panel border border-app-border bg-app-surface p-6 sm:p-8">
           {/* Header */}
-          <div className="mb-6 flex items-start gap-3 sm:gap-3.5 border-b border-slate-100 pb-5">
-            <div className="flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-blue-400 shadow-sm">
-              <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
+          <div className="mb-6 flex items-start gap-3 sm:gap-3.5 border-b border-app-border pb-4">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-accent-tint border border-app-border-strong text-accent">
+              <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900">OpsDesk sign in</h1>
-                <span className="rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200/60 uppercase tracking-wider">
-                  Enterprise
-                </span>
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Multi-Agency Travel Operations, Trip-Clock Routing & SLA Platform
+              <h1 className="text-xl font-semibold tracking-tight text-ink-primary">OpsDesk sign in</h1>
+              <p className="mt-0.5 text-[13px] text-ink-secondary">
+                Travel operations ticketing, routing, and SLA workspace
               </p>
             </div>
           </div>
 
-          {/* Quick Demo Access - Professional Icon-Based Profiles */}
+          {/* Quick Demo Access */}
           <div className="mb-6">
-            <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600">
-                <Zap className="h-3.5 w-3.5 text-amber-500" />
-                Instant Demo Access (1-Click)
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
+                <Zap className="h-3.5 w-3.5 text-accent" />
+                Demo accounts (one-click sign in)
               </div>
-              <span className="text-[11px] text-slate-400">Pre-seeded credentials</span>
+              <span className="text-xs text-ink-muted">Synthetic data</span>
             </div>
 
-            <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden bg-white shadow-xs">
+            <div className="rounded-panel border border-app-border divide-y divide-app-border overflow-hidden bg-app-surface">
               {DEMO_ACCOUNTS.map((acc) => {
                 const IconComponent = acc.icon;
                 return (
@@ -326,28 +329,28 @@ export const App: React.FC = () => {
                     type="button"
                     disabled={loginLoading}
                     onClick={() => handleQuickSelect(acc)}
-                    className="group flex w-full items-center justify-between p-2.5 sm:p-3 text-left transition hover:bg-slate-50/80 disabled:opacity-50 cursor-pointer"
+                    className="group flex w-full items-center justify-between px-3 py-2.5 text-left transition hover:bg-app-bg disabled:opacity-50 cursor-pointer"
                     title={`Sign in as ${acc.name} (${acc.displayRole})`}
                   >
-                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${acc.iconBg}`}>
-                        <IconComponent className={`h-4 w-4 ${acc.iconColor}`} />
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-app-border bg-app-subtle text-ink-secondary">
+                        <IconComponent className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 sm:gap-2">
-                          <span className="text-xs font-semibold text-slate-900 truncate">{acc.displayRole}</span>
-                          <span className="text-[11px] text-slate-500 font-normal truncate">({acc.name})</span>
+                          <span className="text-[13px] font-semibold text-ink-primary truncate">{acc.displayRole}</span>
+                          <span className="text-xs text-ink-secondary font-normal truncate">({acc.name})</span>
                         </div>
-                        <div className="font-mono text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[140px] sm:max-w-none">{acc.email}</div>
+                        <div className="font-mono text-xs text-ink-muted truncate max-w-[160px] sm:max-w-none">{acc.email}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="hidden sm:inline-block rounded-md bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600 border border-slate-200/80">
+                      <span className="hidden sm:inline-block rounded-control bg-app-subtle px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                         {acc.badge}
                       </span>
-                      <span className="flex items-center text-xs font-semibold text-blue-600 group-hover:text-blue-700 transition">
-                        Sign In
-                        <ChevronRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      <span className="flex items-center text-xs font-semibold text-accent group-hover:text-accent-hover transition">
+                        Sign in
+                        <ChevronRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
                   </button>
@@ -359,30 +362,30 @@ export const App: React.FC = () => {
           {/* Divider */}
           <div className="relative mb-5">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200/80" />
+              <div className="w-full border-t border-app-border" />
             </div>
-            <div className="relative flex justify-center text-[11px] uppercase tracking-wider font-semibold">
-              <span className="bg-white px-3 text-slate-400">Or sign in with custom credentials</span>
+            <div className="relative flex justify-center text-xs font-medium">
+              <span className="bg-app-surface px-3 text-ink-muted">Or sign in with credentials</span>
             </div>
           </div>
 
           {authError ? (
-            <div role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+            <div role="alert" className="mb-4 rounded-control border border-app-border bg-semantic-danger-bg p-3 text-[13px] text-semantic-danger-text">
               {authError}
             </div>
           ) : null}
           {authNotice ? (
-            <div role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div role="status" className="mb-4 rounded-control border border-app-border bg-semantic-warning-bg p-3 text-[13px] text-semantic-warning-text">
               {authNotice}
             </div>
           ) : null}
 
           {/* Manual Credentials Form */}
           <form onSubmit={handleLogin} className="space-y-4">
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-ink-secondary">
               Email
               <div className="relative mt-1">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
                   <Mail className="h-4 w-4" />
                 </div>
                 <input
@@ -391,14 +394,14 @@ export const App: React.FC = () => {
                   autoComplete="username"
                   value={loginEmail}
                   onChange={(event) => setLoginEmail(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 font-mono text-slate-900"
+                  className="h-9 w-full rounded-control border border-app-border-strong pl-9 pr-3 text-sm font-mono text-ink-primary bg-app-surface"
                 />
               </div>
             </label>
-            <label className="block text-xs font-medium text-slate-700">
+            <label className="block text-xs font-medium text-ink-secondary">
               Password
               <div className="relative mt-1">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-ink-muted">
                   <Lock className="h-4 w-4" />
                 </div>
                 <input
@@ -407,23 +410,23 @@ export const App: React.FC = () => {
                   autoComplete="current-password"
                   value={loginPassword}
                   onChange={(event) => setLoginPassword(event.target.value)}
-                  className="w-full rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 font-mono text-slate-900"
+                  className="h-9 w-full rounded-control border border-app-border-strong pl-9 pr-3 text-sm font-mono text-ink-primary bg-app-surface"
                 />
               </div>
             </label>
             <button
               type="submit"
               disabled={loginLoading}
-              className="w-full rounded-lg bg-blue-600 hover:bg-blue-700 py-2.5 font-medium text-sm text-white shadow-sm disabled:cursor-wait disabled:opacity-60 transition"
+              className="h-9 w-full rounded-control bg-accent hover:bg-accent-hover font-medium text-sm text-white disabled:cursor-wait disabled:opacity-60 transition"
             >
-              {loginLoading ? 'Authenticating...' : 'Sign in with credentials'}
+              {loginLoading ? 'Signing in...' : 'Sign in with credentials'}
             </button>
           </form>
 
           {/* Footer */}
-          <div className="mt-6 border-t border-slate-100 pt-3 text-center">
-            <p className="text-[10px] tracking-wide text-slate-400 uppercase">
-              Role-Based Access Control &bull; Full Audit Trail &bull; SOC 2 Architecture
+          <div className="mt-6 border-t border-app-border pt-3 text-center">
+            <p className="text-xs text-ink-muted">
+              Role-based access control &middot; Demo environment with synthetic data
             </p>
           </div>
         </section>
@@ -433,16 +436,13 @@ export const App: React.FC = () => {
 
   const renderHomeView = () => (
     <>
-      {/* Refined Solid Navy Welcome Banner */}
-      <div className="rounded-xl bg-[#111827] p-5 text-white shadow-xs border border-slate-800/80">
+      {/* Light Theme Workspace Header Card */}
+      <div className="rounded-panel bg-app-surface p-5 border border-app-border">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="mb-1.5 inline-flex items-center rounded-full border border-blue-500/30 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-300">
-              Enterprise Phase 1–10 Complete &bull; Operational Baseline
-            </div>
-            <h2 className="text-xl font-bold tracking-tight text-white">Welcome back, {user.name}</h2>
-            <p className="mt-1 max-w-2xl text-xs text-slate-300 leading-relaxed">
-              Signed in as <span className="font-semibold text-white capitalize">{user.role.replace(/_/g, ' ')}</span>. Live queue triage, SLA trip-clock urgency, and multi-agency case graph active.
+            <h2 className="text-xl font-semibold tracking-tight text-ink-primary">Welcome back, {user.name}</h2>
+            <p className="mt-1 max-w-2xl text-[13px] text-ink-secondary leading-relaxed">
+              Signed in as <span className="font-medium text-ink-primary capitalize">{user.role.replace(/_/g, ' ')}</span>. Queue triage, trip-clock urgency, and multi-agency case linking are active.
             </p>
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
@@ -450,10 +450,10 @@ export const App: React.FC = () => {
               href="/docs"
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-center w-full sm:w-auto rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition"
+              className="flex h-9 items-center justify-center w-full sm:w-auto rounded-control bg-app-surface hover:bg-app-subtle border border-app-border-strong px-3.5 text-xs font-medium text-ink-primary transition"
             >
-              OpenAPI Documentation
-              <ArrowRight className="ml-1.5 h-3.5 w-3.5 text-blue-300" />
+              API documentation
+              <ArrowRight className="ml-1.5 h-3.5 w-3.5 text-ink-muted" />
             </a>
           </div>
         </div>

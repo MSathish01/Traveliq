@@ -327,3 +327,14 @@ This project used AI coding assistants (Kiro AI with Claude Sonnet 4.5) to accel
 
 **What Humans Reviewed:**
 - Verified each phase gate before approving the next phase and tested local seed + runtime behavior.
+
+
+---
+
+### UI/UX Light-Theme Polish (`ui/light-theme-polish`)
+**Date:** December 21, 2026  
+**AI Tool:** Antigravity (Gemini Hydrogen Medium)  
+**What AI Did:**
+- **Phase 0:** Created `ui/light-theme-polish` branch, recorded `docs/ui-before/NETWORK_BASELINE.md`, and verified baseline tests/build.
+- **Phase 1–4:** Applied light-theme design tokens (`tailwind.config.js`, `index.css`), converted `AppShell.tsx` and `App.tsx` to a light `#FFFFFF`/`#F6F7F9` shell, standardized `StatusBadge`, `SlaBadge`, `EmptyState`, `ErrorBanner`, `LoadingSpinner`, and polished `QueuesView`, `TicketList`, `InsightsView`, and `CaseMemoryCard` with zero logic/hook/API changes.
+- **Phase 5:** Verified identical network calls, passed `npm run build` and `npm test -- --run` (28/28), and wrote `docs/UI_CHANGELOG.md`.

@@ -82,7 +82,7 @@ export const IntakeReviewView: React.FC<IntakeReviewViewProps> = ({ token, onSel
 
   const fetchCostData = useCallback(async () => {
     try {
-      const res = await fetch('/api/v1/admin/cost-analysis', {
+      const res = await fetch('/api/v1/config/cost-analysis', {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {

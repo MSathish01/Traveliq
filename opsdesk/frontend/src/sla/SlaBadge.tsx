@@ -25,10 +25,10 @@ export const SlaBadge: React.FC<SlaBadgeProps> = ({
   if (state === 'breached') {
     return (
       <span
-        className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-sm"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-semantic-danger-text tabular-nums"
         data-testid="sla-badge-breached"
       >
-        <AlertOctagon className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
+        <AlertOctagon className="w-3.5 h-3.5 shrink-0" />
         <span>SLA BREACHED</span>
       </span>
     );
@@ -37,13 +37,13 @@ export const SlaBadge: React.FC<SlaBadgeProps> = ({
   if (state === 'at_risk') {
     return (
       <span
-        className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-sm"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-semantic-warning-text tabular-nums"
         data-testid="sla-badge-at-risk"
       >
-        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 animate-bounce" />
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
         <span>AT RISK (75%+)</span>
         {showDetails && timeRemainingMinutes !== undefined && timeRemainingMinutes !== null && (
-          <span className="font-normal text-amber-700">({formatRemaining(timeRemainingMinutes)})</span>
+          <span className="font-normal text-ink-secondary">({formatRemaining(timeRemainingMinutes)})</span>
         )}
       </span>
     );
@@ -51,13 +51,13 @@ export const SlaBadge: React.FC<SlaBadgeProps> = ({
 
   return (
     <span
-      className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-semantic-success-text tabular-nums"
       data-testid="sla-badge-on-track"
     >
-      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
       <span>SLA On Track</span>
       {showDetails && timeRemainingMinutes !== undefined && timeRemainingMinutes !== null && (
-        <span className="text-emerald-700">({formatRemaining(timeRemainingMinutes)})</span>
+        <span className="font-normal text-ink-secondary">({formatRemaining(timeRemainingMinutes)})</span>
       )}
     </span>
   );

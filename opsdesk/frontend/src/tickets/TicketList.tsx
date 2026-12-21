@@ -114,13 +114,13 @@ export const TicketList: React.FC<TicketListProps> = ({
           <button
             onClick={() => void fetchTickets()}
             title="Refresh tickets"
-            className="rounded-lg border border-slate-300 p-2 text-slate-600 hover:bg-slate-50"
+            className="ops-btn-secondary px-2.5"
           >
             <RefreshCw className="h-4 w-4" />
           </button>
           <button
             onClick={onNewTicketClick}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800"
+            className="ops-btn-primary"
           >
             <Plus className="h-4 w-4" />
             New ticket
@@ -130,15 +130,15 @@ export const TicketList: React.FC<TicketListProps> = ({
 
       {/* List / States */}
       {loading ? (
-        <div className="flex justify-center rounded-xl border border-slate-200 bg-white p-12">
+        <div className="flex justify-center ops-card p-12">
           <LoadingSpinner label="Loading tickets..." />
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+        <div className="rounded-panel border border-app-border bg-semantic-danger-bg p-6 text-sm text-semantic-danger-text">
           {error}
         </div>
       ) : filteredTickets.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-12">
+        <div className="ops-card p-8">
           <EmptyState
             title="No tickets found"
             description="Create your first context-rich operational ticket with check-in, LCD, and auto-suggested intent."
@@ -147,38 +147,43 @@ export const TicketList: React.FC<TicketListProps> = ({
           />
         </div>
       ) : (
-        <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="divide-y divide-app-border overflow-hidden ops-card">
           {filteredTickets.map((ticket) => (
             <div
               key={ticket.id}
               onClick={() => onSelectTicket(ticket.id)}
-              className="group flex cursor-pointer flex-col gap-3 p-4 transition hover:bg-blue-50/50 sm:flex-row sm:items-center sm:justify-between"
+              className="group flex cursor-pointer flex-col gap-3 px-4 py-3 transition hover:bg-app-bg sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
-                  <span className="font-mono text-sm font-bold text-blue-700 group-hover:underline">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-medium text-ink-muted tabular-nums">
                     {ticket.ref}
                   </span>
-                  <StatusBadge status={ticket.status} size="sm" />
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-slate-600">
-                    {ticket.priority}
-                  </span>
-                  <span className="text-xs font-medium capitalize text-slate-500">
+                  <h4 className="text-sm font-medium text-ink-primary group-hover:text-accent transition-colors">
+                    {ticket.title}
+                  </h4>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                  <span className="line-clamp-1 max-w-xl">{ticket.description}</span>
+                  <span className="text-ink-muted">&middot;</span>
+                  <span className="capitalize text-ink-muted">
                     {ticket.intent.replace(/_/g, ' ')}
                   </span>
                 </div>
-                <h4 className="text-sm font-semibold text-slate-900 group-hover:text-blue-900">
-                  {ticket.title}
-                </h4>
-                <p className="line-clamp-1 text-xs text-slate-500">{ticket.description}</p>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <StatusBadge status={ticket.status} size="sm" />
+                  <span className="rounded-control bg-semantic-neutral-bg px-2 py-0.5 text-xs font-medium capitalize text-semantic-neutral-text">
+                    {ticket.priority}
+                  </span>
+                </div>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-slate-500 sm:text-right">
+              <div className="flex items-center gap-4 text-xs text-ink-secondary sm:text-right shrink-0 tabular-nums">
                 <div>
-                  <span className="font-mono text-[11px] font-medium text-slate-700">
+                  <span className="font-mono text-xs font-medium text-ink-primary">
                     {ticket.tboh}
                   </span>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-xs text-ink-muted">
                     {new Date(ticket.created_at).toLocaleDateString()}
                   </p>
                 </div>

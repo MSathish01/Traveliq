@@ -17,16 +17,16 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
   return (
     <div
       role="alert"
-      className="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-900"
+      className="p-4 rounded-panel bg-semantic-danger-bg border border-app-border text-semantic-danger-text"
       data-testid="error-banner"
     >
       <div className="flex items-start">
-        <AlertCircle className="w-5 h-5 text-rose-600 mt-0.5 flex-shrink-0" />
+        <AlertCircle className="w-5 h-5 text-semantic-danger-text mt-0.5 flex-shrink-0" />
         <div className="ml-3 flex-1">
           <h4 className="text-sm font-semibold">{title}</h4>
-          <p className="mt-1 text-sm text-rose-800">{message}</p>
+          <p className="mt-1 text-[13px] text-ink-primary">{message}</p>
           {correlationId && (
-            <p className="mt-2 text-xs font-mono text-rose-600">
+            <p className="mt-2 text-xs font-mono text-ink-secondary">
               Reference ID: {correlationId}
             </p>
           )}
@@ -34,9 +34,9 @@ export const ErrorBanner: React.FC<ErrorBannerProps> = ({
         {onRetry && (
           <button
             onClick={onRetry}
-            className="ml-4 inline-flex items-center px-3 py-1.5 border border-rose-300 text-xs font-medium rounded-md text-rose-800 bg-white hover:bg-rose-100 transition-colors"
+            className="ml-4 ops-btn-secondary"
           >
-            <RefreshCw className="w-3.5 h-3.5 mr-1" />
+            <RefreshCw className="w-3.5 h-3.5" />
             Retry
           </button>
         )}
