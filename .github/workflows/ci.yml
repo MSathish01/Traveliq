@@ -53,7 +53,8 @@ jobs:
       - name: Secret Scanning Guard
         run: |
           echo "Verifying no hardcoded production secrets or private keys..."
-          if grep -rn "BEGIN RSA PRIVATE KEY" . --exclude-dir={.git,node_modules,.venv}; then
+          private_key_marker=$(printf '%s %s %s' BEGIN RSA 'PRIVATE KEY')
+          if grep -rn "$private_key_marker" . --exclude-dir={.git,node_modules,.venv}; then
             echo "Private key detected in repo!" && exit 1
           fi
           echo "Secret scanning check passed."
