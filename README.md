@@ -1,9 +1,10 @@
-# OpsDesk - Next-Generation Travel Operations & Case Management Platform
+# OpsDesk — Travel Operations & Case Management Platform
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI-009688.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite%20%2B%20Tailwind-61DAFB.svg)](https://reactjs.org/)
-[![Vercel Deployment](https://img.shields.io/badge/Vercel-Live%20Production-black?logo=vercel)](https://opsdesk-traveli.vercel.app/)
+[![Vercel Frontend](https://img.shields.io/badge/Frontend-Vercel%20Live-black?logo=vercel)](https://opsdesk-traveli.vercel.app/)
+[![Render Backend](https://img.shields.io/badge/Backend-Render%20Live-46E3B7?logo=render&logoColor=black)](https://opsdesk-backend-b2hr.onrender.com/health)
 [![Database](https://img.shields.io/badge/Database-SQLAlchemy%20%2B%20PostgreSQL%2FSQLite-336791.svg)](https://www.sqlalchemy.org/)
 [![Tests](https://img.shields.io/badge/Tests-Pytest%20(90)%20%7C%20Vitest%20(28)%20Passed-brightgreen.svg)]()
 
@@ -11,11 +12,16 @@ OpsDesk is an enterprise-grade travel operations platform purpose-built for high
 
 ---
 
-## Live Production Deployment
+## Live Deployment
 
-**Live Application URL**: [https://opsdesk-traveli.vercel.app](https://opsdesk-traveli.vercel.app)
+| Service | Platform | Live URL |
+|---|---|---|
+| **Web App (Frontend)** | Vercel | [https://opsdesk-traveli.vercel.app](https://opsdesk-traveli.vercel.app) |
+| **API Server (Backend)** | Render | [https://opsdesk-backend-b2hr.onrender.com](https://opsdesk-backend-b2hr.onrender.com) |
+| **Health Check (via Vercel proxy)** | Vercel → Render | [https://opsdesk-traveli.vercel.app/health](https://opsdesk-traveli.vercel.app/health) |
+| **API Docs (Swagger UI)** | Render | [https://opsdesk-backend-b2hr.onrender.com/docs](https://opsdesk-backend-b2hr.onrender.com/docs) |
 
-*The frontend application is continuously built and deployed on Vercel Edge with zero downtime on every push to the `main` branch.*
+*Every push to `main` automatically deploys the frontend on Vercel and the FastAPI backend on Render. API requests (`/api/*` and `/health`) are proxied transparently through `opsdesk/frontend/vercel.json`. On Render's free tier, the first request after idle sleep may take 10–30 seconds to wake up.*
 
 ### Instant 1-Click Demo Personas
 You can explore the live application immediately without manual typing by using the 1-click persona buttons on the sign-in page:
@@ -229,7 +235,7 @@ All demo accounts share the standard password: `DemoOpsDesk2026!`
 
 ## Measured Benchmark Results (Section 10)
 
-*The numbers below are derived directly from our automated benchmark suite (`opsdesk/scripts/measure_results.py`) executed against synthetic operational workloads (details in [docs/MEASURED_RESULTS.md](file:///c:/Users/msath/OneDrive/Desktop/Projects/unstopteam/Traveliq/docs/MEASURED_RESULTS.md)):*
+*The numbers below are derived directly from our automated benchmark suite (`opsdesk/scripts/measure_results.py`) executed against synthetic operational workloads (details in [docs/MEASURED_RESULTS.md](./docs/MEASURED_RESULTS.md)):*
 
 | Metric | Measurement Methodology | Legacy Baseline | OpsDesk Measured Performance |
 |---|---|---|---|
@@ -279,7 +285,7 @@ python -m opsdesk.scripts.measure_results
 
 - **Synthetic Data Only**: All seeded agencies, travelers, bookings (`TBOH-*`), and tickets are synthetic. No real PII is stored.
 - **Simulated Delivery & Clock**: Outbox supplier email delivery (`queued -> sent -> delivered`) and the SLA simulation clock are deterministic simulations for evaluation.
-- **Hosted Backend Required for Live Auth**: `opsdesk-traveli.vercel.app` hosts the static React SPA; connecting live database auth requires deploying the FastAPI backend (see `docs/DEPLOY.md`) and adding proxy rewrites in `opsdesk/frontend/vercel.json`.
+- **Live Full-Stack Hosting**: The React SPA on Vercel (`opsdesk-traveli.vercel.app`) is wired directly to the live FastAPI backend on Render (`opsdesk-backend-b2hr.onrender.com`) via `opsdesk/frontend/vercel.json`. Free-tier Render instances sleep when idle and reset ephemeral SQLite storage on redeploy (`SEED_ON_START=true` re-seeds deterministic demo data automatically).
 - **Verification Scope**: Backend `pytest` (90 tests), Frontend `vitest` (28 tests), `tsc && vite build`, `verify_seed.py`, and `measure_results.py` are verified. Browser-driven Playwright E2E and a 50,000-row CI export benchmark are not yet configured in GitHub Actions.
 
 ---
