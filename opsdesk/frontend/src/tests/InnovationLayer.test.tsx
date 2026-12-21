@@ -107,7 +107,7 @@ describe('Phase 8: Innovation Layer Frontend Tests (OT15, OT22, OT23, OT28)', ()
             json: () => Promise.resolve(mockItems),
           });
         }
-        if (url.includes('/api/v1/admin/cost-analysis')) {
+        if (url.includes('/api/v1/config/cost-analysis')) {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve(mockCost),
