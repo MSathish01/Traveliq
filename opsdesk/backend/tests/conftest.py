@@ -20,6 +20,16 @@ if str(BASE_DIR) not in sys.path:
 
 from opsdesk.backend.app.main import app
 from opsdesk.backend.app.core.config import settings
+from opsdesk.backend.app.core.database import Base, engine, ensure_sqlite_schema
+
+
+@pytest.fixture(scope="session", autouse=True)
+def initialize_test_database():
+    """Ensure SQLAlchemy tables and SQLite schema exist before tests that use SessionLocal directly."""
+    Base.metadata.create_all(bind=engine)
+    if "sqlite" in settings.DATABASE_URL:
+        ensure_sqlite_schema()
+    yield
 
 
 @pytest.fixture(scope="function")
