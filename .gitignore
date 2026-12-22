@@ -70,3 +70,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Large local demo/presentation videos (upload to YouTube, not Git)
+docs/*.mp4
