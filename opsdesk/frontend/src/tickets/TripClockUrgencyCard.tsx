@@ -15,6 +15,7 @@ interface TripClockUrgencyCardProps {
   urgencyBreakdown?: UrgencyBreakdown;
   saveWindowActive?: boolean;
   saveWindowBreachMinutes?: number | null;
+  slaState?: string | null;
   onEscalateClick?: () => void;
 }
 
@@ -23,9 +24,14 @@ export const TripClockUrgencyCard: React.FC<TripClockUrgencyCardProps> = ({
   urgencyBreakdown,
   saveWindowActive,
   saveWindowBreachMinutes,
+  slaState,
   onEscalateClick,
 }) => {
   const [expanded, setExpanded] = useState<boolean>(false);
+  const showSaveWindowAlert =
+    Boolean(saveWindowActive) &&
+    slaState !== 'breached' &&
+    (saveWindowBreachMinutes === null || saveWindowBreachMinutes === undefined || saveWindowBreachMinutes > 0);
 
   const getScoreColor = (score: number) => {
     if (score >= 75) return 'text-rose-700 bg-rose-50 border-rose-300';
@@ -42,7 +48,7 @@ export const TripClockUrgencyCard: React.FC<TripClockUrgencyCardProps> = ({
   return (
     <div className="space-y-3">
       {/* Save Window Breach Alert (OT15) */}
-      {saveWindowActive && (
+      {showSaveWindowAlert && (
         <div className="p-3.5 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 shadow-sm animate-pulse-slow">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start space-x-2.5">

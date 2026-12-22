@@ -128,6 +128,7 @@ export const App: React.FC = () => {
   const [ticketSubmitting, setTicketSubmitting] = useState(false);
   const [ticketMessage, setTicketMessage] = useState<string | null>(null);
   const [suggestingIntent, setSuggestingIntent] = useState(false);
+  const [intentError, setIntentError] = useState<string | null>(null);
   const [intentSuggestion, setIntentSuggestion] = useState<{
     intent: string;
     confidence: number;
@@ -206,6 +207,22 @@ export const App: React.FC = () => {
     if (user) void fetchHealth();
   }, [user]);
 
+  const resetTicketDraft = () => {
+    setTicketForm({
+      tboh: '',
+      title: '',
+      description: '',
+      priority: 'normal',
+      intent: 'other',
+      region: 'South-East Asia',
+      check_in_at: '',
+      lcd_at: '',
+    });
+    setIntentSuggestion(null);
+    setIntentError(null);
+    setTicketMessage(null);
+  };
+
   const executeLogin = async (emailToUse: string, passwordToUse: string) => {
     setLoginLoading(true);
     setAuthError(null);
@@ -232,6 +249,8 @@ export const App: React.FC = () => {
       }
 
       window.sessionStorage.setItem(TOKEN_KEY, data.access_token);
+      resetTicketDraft();
+      setSelectedTicketId(null);
       setUser(data.user);
       setToken(data.access_token);
       setLoginPassword('');
@@ -245,7 +264,7 @@ export const App: React.FC = () => {
       setActiveView(roleToView[data.user.role] || 'home');
     } catch (loginError) {
       if (loginError instanceof DOMException && loginError.name === 'AbortError') {
-        setAuthError('Sign in timed out. Ensure the OpsDesk backend is running on port 8000.');
+        setAuthError('Sign in timed out. The server may be waking up — please try again in a few seconds.');
       } else {
         setAuthError(loginError instanceof Error ? loginError.message : 'Sign in failed');
       }
@@ -280,6 +299,9 @@ export const App: React.FC = () => {
       }
     }
     window.sessionStorage.removeItem(TOKEN_KEY);
+    resetTicketDraft();
+    setSelectedTicketId(null);
+    setActiveView('home');
     setToken(null);
     setUser(null);
     setHealth(null);
@@ -541,31 +563,44 @@ export const App: React.FC = () => {
   );
 
   const handleAutoSuggestIntent = async () => {
-    if (!ticketForm.title && !ticketForm.description) return;
+    const title = ticketForm.title.trim();
+    const description = ticketForm.description.trim();
+    if (!title || !description) {
+      setIntentError('Enter both a title and a description to auto-suggest an intent.');
+      return;
+    }
     setSuggestingIntent(true);
+    setIntentError(null);
     try {
       const res = await fetch('/api/v1/intents/suggest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: ticketForm.title,
-          description: ticketForm.description,
+          title,
+          description,
           tboh: ticketForm.tboh || undefined,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setIntentSuggestion({
-          intent: data.intent,
-          confidence: data.confidence,
-          is_uncertain: data.is_uncertain,
-        });
-        if (!data.is_uncertain && data.intent !== 'other') {
-          setTicketForm((prev) => ({ ...prev, intent: data.intent }));
-        }
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        setIntentError(
+          errData?.detail ??
+            errData?.error?.message ??
+            `Unable to suggest intent (HTTP ${res.status}).`,
+        );
+        return;
+      }
+      const data = await res.json();
+      setIntentSuggestion({
+        intent: data.intent,
+        confidence: data.confidence,
+        is_uncertain: data.is_uncertain,
+      });
+      if (!data.is_uncertain && data.intent !== 'other') {
+        setTicketForm((prev) => ({ ...prev, intent: data.intent }));
       }
     } catch {
-      // Ignore suggestion failure
+      setIntentError('Unable to reach the intent suggestion service. Please try again.');
     } finally {
       setSuggestingIntent(false);
     }
@@ -641,7 +676,10 @@ export const App: React.FC = () => {
         </div>
         <button
           type="button"
-          onClick={() => setActiveView('my-tickets')}
+          onClick={() => {
+            resetTicketDraft();
+            setActiveView('my-tickets');
+          }}
           className="text-xs font-semibold text-slate-600 hover:text-slate-900"
         >
           Cancel
@@ -707,8 +745,15 @@ export const App: React.FC = () => {
           Title
           <input
             value={ticketForm.title}
-            onChange={(event) => setTicketForm((prev) => ({ ...prev, title: event.target.value }))}
-            onBlur={handleAutoSuggestIntent}
+            onChange={(event) => {
+              setTicketForm((prev) => ({ ...prev, title: event.target.value }));
+              if (intentError) setIntentError(null);
+            }}
+            onBlur={() => {
+              if (ticketForm.title.trim() && ticketForm.description.trim()) {
+                void handleAutoSuggestIntent();
+              }
+            }}
             className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             placeholder="Refund requested for cancelled flight"
             required
@@ -719,8 +764,15 @@ export const App: React.FC = () => {
           Description
           <textarea
             value={ticketForm.description}
-            onChange={(event) => setTicketForm((prev) => ({ ...prev, description: event.target.value }))}
-            onBlur={handleAutoSuggestIntent}
+            onChange={(event) => {
+              setTicketForm((prev) => ({ ...prev, description: event.target.value }));
+              if (intentError) setIntentError(null);
+            }}
+            onBlur={() => {
+              if (ticketForm.title.trim() && ticketForm.description.trim()) {
+                void handleAutoSuggestIntent();
+              }
+            }}
             className="mt-1 min-h-24 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
             placeholder="Detailed description of the issue or guest inquiry..."
             required
@@ -749,7 +801,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleAutoSuggestIntent}
-              disabled={suggestingIntent || (!ticketForm.title && !ticketForm.description)}
+              disabled={suggestingIntent || !ticketForm.title.trim() || !ticketForm.description.trim()}
               className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 disabled:opacity-40"
             >
               <Sparkles className="h-3 w-3" />
@@ -774,6 +826,12 @@ export const App: React.FC = () => {
             <option value="other">Other</option>
           </select>
 
+          {intentError && (
+            <div role="alert" className="mt-1.5 rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs text-rose-700">
+              {intentError}
+            </div>
+          )}
+
           {intentSuggestion && (
             <div className="mt-1.5 flex items-center justify-between rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs text-blue-800">
               <span>
@@ -794,7 +852,10 @@ export const App: React.FC = () => {
         <div className="md:col-span-2 flex justify-end gap-3 pt-2">
           <button
             type="button"
-            onClick={() => setActiveView('my-tickets')}
+            onClick={() => {
+              resetTicketDraft();
+              setActiveView('my-tickets');
+            }}
             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Cancel

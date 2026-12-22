@@ -433,9 +433,11 @@ export const LeadDashboardView: React.FC<LeadDashboardViewProps> = ({
                           percentConsumed={t.percent_consumed}
                           showDetails
                         />
-                        <span className="text-[11px] text-slate-500">
-                          Window: {t.window_minutes}m ({t.percent_consumed}% consumed)
-                        </span>
+                        {t.window_minutes != null && t.percent_consumed != null && (
+                          <span className="text-[11px] text-slate-500">
+                            Window: {t.window_minutes}m ({t.percent_consumed}% consumed)
+                          </span>
+                        )}
                       </div>
 
                       {onSelectTicket && (

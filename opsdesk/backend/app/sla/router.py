@@ -142,6 +142,9 @@ def list_sla_status(
     rows = []
     for t in tickets:
         sla = update_ticket_sla(db, t)
+        total_window_seconds = max((sla.due_at - sla.start_at).total_seconds(), 60.0)
+        elapsed_seconds = (now - sla.start_at).total_seconds()
+        percent = round((elapsed_seconds / total_window_seconds) * 100.0, 1) if elapsed_seconds > 0 else 0.0
         rem_seconds = (sla.due_at - now).total_seconds()
         rem_minutes = int(rem_seconds / 60) if rem_seconds > 0 else 0
         rows.append({
@@ -152,6 +155,8 @@ def list_sla_status(
             "status": t.status,
             "region": t.region,
             "state": sla.state,
+            "window_minutes": sla.window_minutes,
+            "percent_consumed": percent,
             "due_at": sla.due_at.isoformat(),
             "time_remaining_minutes": rem_minutes,
             "urgency_score": sla.urgency_score,

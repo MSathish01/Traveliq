@@ -430,7 +430,9 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
         {nextStatusOptions.length > 0 && userRole !== 'requester' && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-slate-500">Move status:</span>
-            {nextStatusOptions.map((statusOption) => (
+            {nextStatusOptions
+              .filter((statusOption) => statusOption !== 'escalated')
+              .map((statusOption) => (
               <button
                 key={statusOption}
                 onClick={() => handleStatusTransition(statusOption)}
@@ -439,7 +441,6 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
               >
                 {statusOption === 'open' && 'Open ticket'}
                 {statusOption === 'pending' && 'Mark Pending'}
-                {statusOption === 'escalated' && 'Escalate'}
                 {statusOption === 'resolved' && 'Resolve'}
                 {statusOption === 'closed' && 'Close ticket'}
               </button>
@@ -472,12 +473,14 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
           <div className="flex flex-wrap items-center gap-3">
             <span className="font-mono text-lg font-bold text-blue-700">{ticket.ref}</span>
             <StatusBadge status={ticket.status} size="md" />
-            <SlaBadge
-              state={slaState?.state}
-              timeRemainingMinutes={slaState?.time_remaining_minutes}
-              percentConsumed={slaState?.percent_consumed}
-              showDetails
-            />
+            {(slaState?.state || ticket.sla_state) && (
+              <SlaBadge
+                state={slaState?.state || ticket.sla_state || undefined}
+                timeRemainingMinutes={slaState?.time_remaining_minutes ?? ticket.sla_time_remaining_minutes}
+                percentConsumed={slaState?.percent_consumed}
+                showDetails
+              />
+            )}
             <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold uppercase text-slate-600">
               {ticket.priority} priority
             </span>
@@ -652,14 +655,17 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
 
         {/* Right Column: Urgency (OT15), Linked Cases & Case Memory (OT28) */}
         <div className="space-y-6">
-          {/* Trip-Clock Urgency Card (Phase 8A & OT15) */}
-          <TripClockUrgencyCard
-            urgencyScore={ticket.urgency_score}
-            urgencyBreakdown={ticket.urgency_breakdown}
-            saveWindowActive={ticket.save_window_active}
-            saveWindowBreachMinutes={ticket.save_window_breach_minutes}
-            onEscalateClick={() => setShowEscalateModal(true)}
-          />
+          {/* Trip-Clock Urgency Card (Phase 8A & OT15) - internal ops roles only */}
+          {userRole !== 'requester' && (
+            <TripClockUrgencyCard
+              urgencyScore={ticket.urgency_score}
+              urgencyBreakdown={ticket.urgency_breakdown}
+              saveWindowActive={ticket.save_window_active}
+              saveWindowBreachMinutes={ticket.save_window_breach_minutes}
+              slaState={slaState?.state || ticket.sla_state}
+              onEscalateClick={() => setShowEscalateModal(true)}
+            />
+          )}
 
           {/* T1: Next Deadline Card - Travel Deadlines */}
           <NextDeadlineCard
@@ -746,7 +752,8 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
             )}
           </div>
 
-          {/* Themes Panel (OT16) */}
+          {/* Themes Panel (OT16) - internal ops roles only */}
+          {userRole !== 'requester' && (
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-800">
@@ -800,8 +807,10 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
               </div>
             )}
           </div>
+          )}
 
-          {/* Suggested Links Panel (OT04 Rule L3) */}
+          {/* Suggested Links Panel (OT04 Rule L3) - internal ops roles only */}
+          {userRole !== 'requester' && (
           <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
             <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-amber-900">
               <Sparkles className="h-4 w-4 text-amber-600" />
@@ -840,8 +849,10 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
               </div>
             )}
           </div>
+          )}
 
-          {/* Case Memory & Story So Far (OT28) */}
+          {/* Case Memory & Story So Far (OT28) - internal ops roles only */}
+          {userRole !== 'requester' && (
           <CaseMemoryCard
             ticketId={ticket.id}
             token={token}
@@ -850,6 +861,7 @@ export const TicketDetailView: React.FC<TicketDetailViewProps> = ({
               window.location.hash = `#ticket-${targetId}`;
             }}
           />
+          )}
         </div>
       </div>
       {/* Transfer Ticket Dialog (OT10) */}
